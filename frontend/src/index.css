@@ -7618,3 +7618,542 @@ html, body, #root, .product-app, .auth-page, .topbar {
     padding: 28px 20px;
   }
 }
+
+
+/* ==========================================================================
+   PAGE 2 AFTER LOGIN: KAIRON COCKPIT & DASHBOARD DESIGN SYSTEM
+   Forest Green + Sand Beige + Subtle Hit of Electric Purple
+   ========================================================================== */
+
+/* ── 1. Dashboard Editorial Hero Command Cockpit ── */
+.dashboard-hero-cockpit {
+  position: relative;
+  overflow: hidden;
+  background: #091512;
+  border-radius: 24px;
+  border: 1px solid rgba(227, 216, 200, 0.16);
+  padding: 34px 40px;
+  margin-bottom: 24px;
+  box-shadow: 0 20px 50px rgba(5, 15, 12, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #faf6f0;
+  display: grid;
+  grid-template-columns: minmax(460px, 1.35fr) minmax(360px, 1fr);
+  gap: 32px;
+  align-items: center;
+}
+
+[data-theme='light'] .dashboard-hero-cockpit {
+  background: #0d1e17;
+  border-color: rgba(227, 216, 200, 0.22);
+}
+
+/* Ambient Flowing Splines in Hero */
+.cockpit-hero-wave-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.ambient-hero-wave-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.95;
+}
+
+/* Narrative Column */
+.hero-narrative-col {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+}
+
+.hero-micro-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.hero-kicker-tag {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  color: rgba(244, 239, 230, 0.5);
+  text-transform: uppercase;
+}
+
+.hero-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+
+.hero-greeting-title {
+  font-family: 'Fraunces', serif;
+  font-size: clamp(28px, 2.6vw, 36px);
+  font-weight: 700;
+  line-height: 1.1;
+  color: #faf6f0;
+  letter-spacing: -0.02em;
+  margin: 0 0 8px 0;
+}
+
+.hero-stat-callout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #10b981;
+  margin-bottom: 12px;
+}
+
+.hero-stat-sep {
+  color: rgba(244, 239, 230, 0.35);
+  font-size: 10px;
+}
+
+.hero-subtitle-desc {
+  font-size: 13px;
+  color: rgba(244, 239, 230, 0.72);
+  line-height: 1.55;
+  max-width: 520px;
+  margin: 0 0 24px 0;
+}
+
+/* Action Buttons */
+.hero-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hero-primary-btn {
+  background: linear-gradient(135deg, #0d9668 0%, #066645 100%);
+  color: #faf6f0;
+  font-size: 12.5px;
+  font-weight: 700;
+  border-radius: 99px;
+  padding: 9.5px 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid rgba(227, 216, 200, 0.25);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px rgba(13, 150, 104, 0.3);
+}
+
+.hero-primary-btn:hover {
+  background: linear-gradient(135deg, #10b981 0%, #0d9668 100%);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+  transform: translateY(-1px);
+}
+
+.hero-secondary-btn {
+  background: rgba(255, 255, 255, 0.08);
+  color: #faf6f0;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 99px;
+  padding: 9px 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(227, 216, 200, 0.16);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.hero-secondary-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: #10b981;
+}
+
+.hero-ghost-btn {
+  background: transparent;
+  color: #e3d8c8;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 8px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.hero-ghost-btn:hover {
+  color: #faf6f0;
+}
+
+.hero-sparkle {
+  color: #a855f7;
+}
+
+.hero-cmd-btn {
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(244, 239, 230, 0.65);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 7px 12px;
+  border-radius: 99px;
+  border: 1px solid rgba(227, 216, 200, 0.12);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  margin-left: auto;
+  transition: all 0.15s ease;
+}
+
+.hero-cmd-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #faf6f0;
+}
+
+/* ── Right Telemetry Glass Card ── */
+.hero-telemetry-col {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.hero-glass-telemetry-card {
+  background: rgba(11, 23, 19, 0.9);
+  border: 1px solid rgba(227, 216, 200, 0.16);
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  width: 100%;
+  max-width: 380px;
+}
+
+.telemetry-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.telemetry-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #10b981;
+  letter-spacing: 0.06em;
+}
+
+.telemetry-sla {
+  font-size: 9px;
+  color: rgba(244, 239, 230, 0.5);
+  font-weight: 600;
+}
+
+.telemetry-hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.telemetry-score-val {
+  font-family: 'Fraunces', serif;
+  font-size: 34px;
+  font-weight: 700;
+  color: #faf6f0;
+  line-height: 1;
+}
+
+.telemetry-score-meta {
+  display: flex;
+  flex-direction: column;
+}
+
+.telemetry-score-meta strong {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: rgba(244, 239, 230, 0.6);
+}
+
+.telemetry-trend-up {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9.5px;
+  color: #34d399;
+  font-weight: 700;
+}
+
+.telemetry-mini-ecg {
+  width: 100%;
+  height: 24px;
+  margin: 6px 0 12px;
+}
+
+.ecg-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.telemetry-chips-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.telemetry-mini-chip {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(227, 216, 200, 0.08);
+  border-radius: 8px;
+  padding: 6px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chip-key {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8px;
+  color: rgba(244, 239, 230, 0.5);
+  text-transform: uppercase;
+}
+
+.chip-value {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #faf6f0;
+}
+
+.telemetry-card-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(227, 216, 200, 0.1);
+  font-size: 8.5px;
+  font-family: 'IBM Plex Mono', monospace;
+  color: rgba(244, 239, 230, 0.55);
+}
+
+/* ── 2. View Switcher Bar ── */
+.overview-switcher-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+.portfolio-view-switch {
+  display: inline-flex;
+  background: var(--paper-warm);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 3px;
+}
+
+.portfolio-view-switch button {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 99px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.portfolio-view-switch button.active {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  font-weight: 700;
+}
+
+.benchmark-preview-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--ink);
+  background: var(--paper-warm);
+  border: 1px solid var(--line);
+  padding: 5px 12px;
+  border-radius: 99px;
+}
+
+.text-link-sand {
+  background: transparent;
+  border: none;
+  color: var(--teal);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  margin-left: 6px;
+}
+
+/* ── 3. Focus Queue Cards Polish ── */
+.todays-focus-hero {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 26px 28px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-small);
+}
+
+.focus-account-card {
+  background: var(--paper-warm);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.focus-account-card:hover {
+  transform: translateY(-3px);
+  border-color: #10b981;
+  box-shadow: 0 12px 28px rgba(13, 30, 23, 0.08);
+}
+
+.focus-account-card.risk-border-critical {
+  border-left: 3px solid #ef4444;
+}
+
+.focus-account-card.risk-border-high {
+  border-left: 3px solid #e05328;
+}
+
+.focus-account-card.risk-border-moderate {
+  border-left: 3px solid #d4a373;
+}
+
+.focus-account-card.risk-border-low {
+  border-left: 3px solid #10b981;
+}
+
+.focus-playbook-btn {
+  background: linear-gradient(135deg, #0d9668 0%, #066645 100%);
+  color: #faf6f0;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.focus-playbook-btn:hover {
+  background: linear-gradient(135deg, #10b981 0%, #0d9668 100%);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+.focus-review-btn {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.focus-review-btn:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+  background: var(--paper);
+}
+
+/* ── 4. Metric Cards Palette Calibration ── */
+.metric-card {
+  background: var(--paper) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--shadow-small) !important;
+}
+
+.metric-card:hover {
+  border-color: #10b981 !important;
+  transform: translateY(-3px) !important;
+  box-shadow: 0 16px 36px rgba(13, 30, 23, 0.08) !important;
+}
+
+.metric-badge-good {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  color: #065f46;
+  background: rgba(16, 185, 129, 0.14);
+  padding: 2px 7px;
+  border-radius: 99px;
+}
+
+[data-theme='dark'] .metric-badge-good {
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.2);
+}
+
+.metric-badge-warn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  color: #9a3412;
+  background: rgba(224, 83, 40, 0.14);
+  padding: 2px 7px;
+  border-radius: 99px;
+}
+
+/* Responsive Breakpoints for Dashboard Hero */
+@media (max-width: 1140px) {
+  .dashboard-hero-cockpit {
+    grid-template-columns: 1fr;
+    padding: 28px 24px;
+    gap: 24px;
+  }
+  .hero-telemetry-col {
+    justify-content: flex-start;
+  }
+  .hero-glass-telemetry-card {
+    max-width: 100%;
+  }
+}
