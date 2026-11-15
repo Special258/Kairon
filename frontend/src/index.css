@@ -8967,3 +8967,107 @@ html, body, #root, .product-app, .auth-page, .topbar {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   DESIGNATED KAIRON MASTER LOGO ("THE KAIROS NEXUS")
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.kairon-designated-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  user-select: none;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.kairon-designated-logo:hover {
+  transform: translateY(-1px);
+}
+
+.logo-mark-anchor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kairon-brand-mark {
+  filter: drop-shadow(0 4px 12px rgba(10, 24, 19, 0.45));
+  transition: transform 0.22s ease, filter 0.22s ease;
+  flex-shrink: 0;
+  display: block;
+}
+
+.kairon-designated-logo:hover .kairon-brand-mark {
+  transform: scale(1.05) rotate(-1deg);
+  filter: drop-shadow(0 6px 18px rgba(168, 85, 247, 0.45));
+}
+
+.kairon-brand-type {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1;
+}
+
+.kairon-brand-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.brand-word-kairon {
+  font-family: 'Fraunces', serif;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #0c1c16;
+}
+
+/* Dark surfaces (Top Navigation, Dark Cockpit, Sidebar) */
+.editorial-topbar .brand-word-kairon,
+.app-sidebar .brand-word-kairon,
+.mobile-nav-head .brand-word-kairon {
+  color: #faf6f0;
+}
+
+.brand-dot-nexus {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #c084fc;
+  box-shadow: 0 0 8px #9333ea;
+  display: inline-block;
+  margin-top: -2px;
+  animation: livePulsePurple 2.2s infinite ease-in-out;
+}
+
+.brand-subtext {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: #57534e;
+  margin-top: 4px;
+  text-transform: uppercase;
+}
+
+.editorial-topbar .brand-subtext,
+.app-sidebar .brand-subtext,
+.mobile-nav-head .brand-subtext {
+  color: rgba(244, 239, 230, 0.65);
+}
+
+.logo-size-sm .brand-word-kairon {
+  font-size: 17px;
+}
+
+.logo-size-lg .brand-word-kairon {
+  font-size: 26px;
+}
+
+.logo-size-xl .brand-word-kairon {
+  font-size: 32px;
+}

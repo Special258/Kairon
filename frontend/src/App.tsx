@@ -29,6 +29,7 @@ import { AIAssistantDrawer } from './components/AIAssistantDrawer';
 import { PlatformTourModal } from './components/PlatformTourModal';
 import { CommandPalette } from './components/CommandPalette';
 import { ToastContainer, showToast } from './components/Toast';
+import { KaironLogo, KaironMark } from './components/KaironLogo';
 import { getUserLocationAndTime, getAppropriateGreeting, getRealtimeAuthTagline, getAuthScreenTimeMessage } from './utils/geoTime';
 
 export interface UserIdentity {
@@ -91,41 +92,14 @@ const riskColors: Record<string, string> = { Low: '#238b67', Moderate: '#c78b1a'
 const riskTone = (tier: string) => tier.toLowerCase();
 const formatMoney = (value: number) => `$${Math.round(value).toLocaleString()}`;
 
-function Logo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
-  const dim = size === 'lg' ? 44 : size === 'sm' ? 28 : 38;
-  const svgDim = size === 'lg' ? 24 : size === 'sm' ? 16 : 22;
-  return (
-    <div className={`logo-lockup logo-${size}`}>
-      <div className="logo-mark" style={{ width: dim, height: dim }}>
-        <svg width={svgDim} height={svgDim} viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="kEmeraldTop" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#ffffff" />
-              <stop offset="60%" stopColor="#d1fae5" />
-              <stop offset="100%" stopColor="#6ee7b7" />
-            </linearGradient>
-            <linearGradient id="kEmeraldBody" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#34d399" />
-              <stop offset="100%" stopColor="#059669" />
-            </linearGradient>
-          </defs>
-          {/* 3D Isometric Layer 1 - Crown Diamond */}
-          <path d="M14 2L3 8L14 14L25 8L14 2Z" fill="url(#kEmeraldTop)" />
-          {/* 3D Isometric Layer 2 - Floating Intelligence Rim */}
-          <path d="M3 14L14 20L25 14" stroke="url(#kEmeraldTop)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-          {/* 3D Isometric Layer 3 - Base Foundation */}
-          <path d="M3 20L14 26L25 20" stroke="url(#kEmeraldTop)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </div>
-      <div className="logo-text">
-        <div className="brand-name-wrap">
-          <strong className="brand-name">Kairon</strong>
-          <span className="brand-sparkle-dot" />
-        </div>
-        <small className="brand-tagline">Relationship Studio</small>
-      </div>
-    </div>
-  );
+function Logo({
+  size = 'md',
+  variant = 'lockup'
+}: {
+  size?: 'sm' | 'md' | 'lg';
+  variant?: 'mark' | 'full' | 'lockup';
+}) {
+  return <KaironLogo size={size} variant={variant} />;
 }
 
 function MiniSparkline({ positive = true }: { positive?: boolean }) {
@@ -415,14 +389,7 @@ function AuthScreen({
       {/* ── 1. Top Navigation Bar ── */}
       <header className="editorial-topbar">
         <div className="editorial-brand">
-          <div className="brand-monogram">
-            <span>K</span>
-            <span className="brand-monogram-spark" />
-          </div>
-          <div className="brand-title-wrap">
-            <span className="brand-title">Kairon<span className="brand-dot">.</span></span>
-            <span className="brand-subtitle">CUSTOMER RETENTION INTELLIGENCE</span>
-          </div>
+          <KaironLogo size="md" variant="lockup" />
         </div>
 
         <nav className="editorial-nav-links">
@@ -1317,7 +1284,7 @@ function Sidebar({
     <aside className={`app-sidebar ${collapsed ? 'collapsed' : ''}`}>
       <div>
         <div className="sidebar-brand">
-          <Logo />
+          <KaironLogo size={collapsed ? 'sm' : 'md'} variant={collapsed ? 'mark' : 'lockup'} />
           <button className="icon-button sidebar-toggle" onClick={() => setCollapsed(!collapsed)} title="Collapse navigation">
             <PanelLeft size={17} />
           </button>
