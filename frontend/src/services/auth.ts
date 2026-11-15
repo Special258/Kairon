@@ -191,7 +191,11 @@ export async function signInWithPassword(email: string, password: string, custom
     return createLocalSession(explicitName, cleanEmail);
   }
   try {
-    const { data, error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+    const signInPromise = supabase.auth.signInWithPassword({ email: cleanEmail, password });
+    const timeoutPromise = new Promise<{ data: any; error: any }>((resolve) => {
+      setTimeout(() => resolve({ data: null, error: new Error('Network timeout') }), 1000);
+    });
+    const { data, error } = await Promise.race([signInPromise, timeoutPromise]);
     if (!error && data?.session) {
       if (customUsername?.trim()) {
         try {
@@ -202,7 +206,7 @@ export async function signInWithPassword(email: string, password: string, custom
       localStorage.removeItem(LEGACY_DEMO_KEY);
       return data.session;
     }
-    console.warn('Supabase sign-in response rejected, falling back to local enterprise session:', error?.message);
+    console.warn('Supabase sign-in response rejected or timed out, falling back to local enterprise session:', error?.message);
   } catch (err) {
     console.warn('Supabase sign-in network error, falling back to local enterprise session:', err);
   }
@@ -220,11 +224,15 @@ export async function signUpWithPassword(email: string, password: string, name: 
     return createLocalSession(cleanName, cleanEmail);
   }
   try {
-    const { data, error } = await supabase.auth.signUp({
+    const signUpPromise = supabase.auth.signUp({
       email: cleanEmail,
       password,
       options: { data: { full_name: cleanName }, emailRedirectTo: authRedirectUrl }
     });
+    const timeoutPromise = new Promise<{ data: any; error: any }>((resolve) => {
+      setTimeout(() => resolve({ data: null, error: new Error('Network timeout') }), 1000);
+    });
+    const { data, error } = await Promise.race([signUpPromise, timeoutPromise]);
     if (!error && data?.session) {
       localStorage.removeItem(LOCAL_SESSION_KEY);
       localStorage.removeItem(LEGACY_DEMO_KEY);
