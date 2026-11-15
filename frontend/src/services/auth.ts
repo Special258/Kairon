@@ -11,6 +11,163 @@ export const supabase = authConfigured ? createClient(supabaseUrl!, supabaseAnon
 
 const LOCAL_SESSION_KEY = 'kairon_session_user';
 const LEGACY_DEMO_KEY = 'kairon_demo_user';
+const REGISTERED_ACCOUNTS_KEY = 'kairon_registered_accounts';
+
+export interface RegisteredUser {
+  id: string;
+  email: string;
+  name: string;
+  password?: string;
+  workspaceName: string;
+  role: string;
+  createdAt: string;
+  provider?: 'password' | 'google';
+  avatarUrl?: string;
+}
+
+export function getRegisteredUsers(): RegisteredUser[] {
+  try {
+    const raw = localStorage.getItem(REGISTERED_ACCOUNTS_KEY);
+    if (!raw) return [];
+    const list = JSON.parse(raw);
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveRegisteredUsers(users: RegisteredUser[]): void {
+  localStorage.setItem(REGISTERED_ACCOUNTS_KEY, JSON.stringify(users));
+}
+
+export function findRegisteredUser(email: string): RegisteredUser | undefined {
+  const clean = (email || '').trim().toLowerCase();
+  if (!clean) return undefined;
+  return getRegisteredUsers().find(u => u.email.toLowerCase() === clean);
+}
+
+export function registerUser(name: string, email: string, password: string, workspaceName?: string): RegisteredUser {
+  const cleanEmail = (email || '').trim().toLowerCase();
+  const cleanName = (name || '').trim();
+  const cleanPass = (password || '').trim();
+
+  if (!cleanEmail || !cleanEmail.includes('@') || !cleanEmail.includes('.')) {
+    throw new Error('Please enter a valid work email address.');
+  }
+  if (!cleanName) {
+    throw new Error('Please enter your full name.');
+  }
+  if (!cleanPass || cleanPass.length < 6) {
+    throw new Error('Password must be at least 6 characters long.');
+  }
+
+  const existing = findRegisteredUser(cleanEmail);
+  if (existing) {
+    throw new Error(`An account with email "${cleanEmail}" already exists. Please sign in or use Forgot Password.`);
+  }
+
+  const cleanWs = (workspaceName || '').trim() || `${cleanName.split(' ')[0]}'s Workspace`;
+  const newUser: RegisteredUser = {
+    id: 'user-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    email: cleanEmail,
+    name: cleanName,
+    password: cleanPass,
+    workspaceName: cleanWs,
+    role: 'Customer Success Lead',
+    createdAt: new Date().toISOString(),
+    provider: 'password'
+  };
+
+  const currentList = getRegisteredUsers();
+  currentList.push(newUser);
+  saveRegisteredUsers(currentList);
+
+  // Sync to session
+  saveLocalSession(newUser.name, newUser.email, newUser.workspaceName);
+  return newUser;
+}
+
+export function authenticateUser(email: string, password: string): RegisteredUser {
+  const cleanEmail = (email || '').trim().toLowerCase();
+  const cleanPass = (password || '').trim();
+
+  if (!cleanEmail) {
+    throw new Error('Please enter your work email.');
+  }
+  if (!cleanPass) {
+    throw new Error('Please enter your password.');
+  }
+
+  const user = findRegisteredUser(cleanEmail);
+  if (!user) {
+    throw new Error(`No account found for "${cleanEmail}". Please check your email or create an account.`);
+  }
+
+  if (user.password && user.password !== cleanPass) {
+    throw new Error('Incorrect password. Please verify your password or use Forgot password.');
+  }
+
+  // Update session
+  saveLocalSession(user.name, user.email, user.workspaceName);
+  return user;
+}
+
+export function resetUserPassword(email: string, newPassword: string): RegisteredUser {
+  const cleanEmail = (email || '').trim().toLowerCase();
+  const cleanPass = (newPassword || '').trim();
+
+  if (!cleanEmail) throw new Error('Please enter your email address.');
+  if (!cleanPass || cleanPass.length < 6) {
+    throw new Error('Password must be at least 6 characters long.');
+  }
+
+  const users = getRegisteredUsers();
+  const index = users.findIndex(u => u.email.toLowerCase() === cleanEmail);
+  if (index === -1) {
+    throw new Error(`No registered account found with email "${cleanEmail}".`);
+  }
+
+  users[index].password = cleanPass;
+  saveRegisteredUsers(users);
+  return users[index];
+}
+
+export function syncGoogleUser(email: string, name?: string, workspaceName?: string): RegisteredUser {
+  const cleanEmail = (email || '').trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    throw new Error('Please enter a valid Google Workspace email address.');
+  }
+
+  const existing = findRegisteredUser(cleanEmail);
+  if (existing) {
+    if (name?.trim() && !existing.name) {
+      existing.name = name.trim();
+    }
+    saveLocalSession(existing.name, existing.email, existing.workspaceName);
+    return existing;
+  }
+
+  const cleanName = (name || '').trim() || parseNameFromEmail(cleanEmail);
+  const cleanWs = (workspaceName || '').trim() || `${cleanName.split(' ')[0]}'s Workspace`;
+
+  const newUser: RegisteredUser = {
+    id: 'user-google-' + Date.now().toString(36),
+    email: cleanEmail,
+    name: cleanName,
+    password: '',
+    workspaceName: cleanWs,
+    role: 'Customer Success Manager',
+    createdAt: new Date().toISOString(),
+    provider: 'google'
+  };
+
+  const list = getRegisteredUsers();
+  list.push(newUser);
+  saveRegisteredUsers(list);
+
+  saveLocalSession(newUser.name, newUser.email, newUser.workspaceName);
+  return newUser;
+}
 
 export interface SessionUser {
   id: string;
@@ -75,13 +232,16 @@ export function getInitials(name: string): string {
   return ((name || 'WM').slice(0, 2)).toUpperCase();
 }
 
-export function saveLocalSession(name?: string, email?: string) {
+export function saveLocalSession(name?: string, email?: string, workspaceName?: string) {
   localStorage.removeItem('kairon_explicit_logout');
-  const cleanEmail = email?.trim() || 'member@workspace.io';
+  const cleanEmail = email?.trim() || '';
   const customSaved = getStoredCustomUsername();
   const cleanName = name?.trim() || customSaved || parseNameFromEmail(cleanEmail);
   if (name?.trim()) {
     localStorage.setItem(CUSTOM_USERNAME_KEY, name.trim());
+  }
+  if (workspaceName?.trim()) {
+    localStorage.setItem('kairon_workspace_name', workspaceName.trim());
   }
   const user: SessionUser = {
     id: 'user-' + Date.now().toString(36),
@@ -102,6 +262,7 @@ export async function getAuthSession(): Promise<Session | null> {
   const customSaved = getStoredCustomUsername();
   if (demo) {
     const effectiveName = customSaved || demo.name;
+    const ws = localStorage.getItem('kairon_workspace_name') || 'My Workspace';
     return {
       access_token: 'local-session-token',
       token_type: 'bearer',
@@ -110,7 +271,7 @@ export async function getAuthSession(): Promise<Session | null> {
       user: {
         id: demo.id,
         app_metadata: {},
-        user_metadata: { full_name: effectiveName, role: demo.role },
+        user_metadata: { full_name: effectiveName, role: demo.role, workspace_name: ws },
         aud: 'authenticated',
         created_at: new Date().toISOString(),
         email: demo.email
@@ -163,8 +324,9 @@ export function subscribeToAuthState(onSessionChange: (session: Session | null) 
   };
 }
 
-export function createLocalSession(name?: string, email?: string): Session {
-  const user = signInDemo(name, email);
+export function createLocalSession(name?: string, email?: string, workspaceName?: string): Session {
+  const user = saveLocalSession(name, email, workspaceName);
+  const ws = workspaceName || localStorage.getItem('kairon_workspace_name') || 'My Workspace';
   return {
     access_token: 'local-session-token',
     token_type: 'bearer',
@@ -173,7 +335,7 @@ export function createLocalSession(name?: string, email?: string): Session {
     user: {
       id: user.id,
       app_metadata: {},
-      user_metadata: { full_name: user.name, role: user.role },
+      user_metadata: { full_name: user.name, role: user.role, workspace_name: ws },
       aud: 'authenticated',
       created_at: new Date().toISOString(),
       email: user.email
@@ -182,13 +344,14 @@ export function createLocalSession(name?: string, email?: string): Session {
 }
 
 export async function signInWithPassword(email: string, password: string, customUsername?: string): Promise<Session | null> {
-  const cleanEmail = email.trim() || 'member@workspace.io';
+  const cleanEmail = email.trim();
   const explicitName = customUsername?.trim() || getStoredCustomUsername() || parseNameFromEmail(cleanEmail);
   if (customUsername?.trim()) {
     localStorage.setItem(CUSTOM_USERNAME_KEY, customUsername.trim());
   }
   if (!supabase || configuredAuthProvider === 'local' || !authConfigured) {
-    return createLocalSession(explicitName, cleanEmail);
+    const user = authenticateUser(cleanEmail, password);
+    return createLocalSession(user.name, user.email, user.workspaceName);
   }
   try {
     const signInPromise = supabase.auth.signInWithPassword({ email: cleanEmail, password });
@@ -206,22 +369,23 @@ export async function signInWithPassword(email: string, password: string, custom
       localStorage.removeItem(LEGACY_DEMO_KEY);
       return data.session;
     }
-    console.warn('Supabase sign-in response rejected or timed out, falling back to local enterprise session:', error?.message);
-  } catch (err) {
-    console.warn('Supabase sign-in network error, falling back to local enterprise session:', err);
+    throw new Error(error?.message || 'Authentication rejected');
+  } catch (err: any) {
+    // If Supabase rejected or was unreachable, authenticate against local registered accounts
+    const user = authenticateUser(cleanEmail, password);
+    return createLocalSession(user.name, user.email, user.workspaceName);
   }
-
-  return createLocalSession(explicitName, cleanEmail);
 }
 
-export async function signUpWithPassword(email: string, password: string, name: string): Promise<Session | null> {
-  const cleanEmail = email.trim() || 'member@workspace.io';
+export async function signUpWithPassword(email: string, password: string, name: string, workspaceName?: string): Promise<Session | null> {
+  const cleanEmail = email.trim();
   const cleanName = name.trim() || getStoredCustomUsername() || parseNameFromEmail(cleanEmail);
   if (name.trim()) {
     localStorage.setItem(CUSTOM_USERNAME_KEY, name.trim());
   }
   if (!supabase || configuredAuthProvider === 'local' || !authConfigured) {
-    return createLocalSession(cleanName, cleanEmail);
+    const user = registerUser(cleanName, cleanEmail, password, workspaceName);
+    return createLocalSession(user.name, user.email, user.workspaceName);
   }
   try {
     const signUpPromise = supabase.auth.signUp({
@@ -238,11 +402,11 @@ export async function signUpWithPassword(email: string, password: string, name: 
       localStorage.removeItem(LEGACY_DEMO_KEY);
       return data.session;
     }
-  } catch (err) {
-    console.warn('Supabase sign-up failed or unconfirmed, granting local workspace session:', err);
+    throw new Error(error?.message || 'Sign up rejected');
+  } catch (err: any) {
+    const user = registerUser(cleanName, cleanEmail, password, workspaceName);
+    return createLocalSession(user.name, user.email, user.workspaceName);
   }
-
-  return createLocalSession(cleanName, cleanEmail);
 }
 
 export async function signInWithGoogle(): Promise<void> {
@@ -255,10 +419,9 @@ export async function signInWithGoogle(): Promise<void> {
       if (!error) return;
       console.warn('Supabase Google OAuth error:', error.message);
     } catch (err) {
-      console.warn('Supabase Google OAuth exception, activating local Google session:', err);
+      console.warn('Supabase Google OAuth exception:', err);
     }
   }
-  createLocalSession('Google Workspace User', 'user@workspace.io');
 }
 
 export async function signOutUser() {

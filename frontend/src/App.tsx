@@ -9,7 +9,13 @@ import {
   Globe, MapPin
 } from 'lucide-react';
 import { fetchModelMetrics, fetchSecurityAudit, predictCustomer, simulateWhatIf, uploadBatchCSV, loadEnterpriseSampleCohort, downloadCohortTemplate } from './services/api';
-import { getAuthSession, getSessionUser, getDemoUser, parseNameFromEmail, getInitials, getStoredCustomUsername, setStoredCustomUsername, signInDemo, signInWithGoogle, signInWithPassword, signOutUser, signUpWithPassword, subscribeToAuthState } from './services/auth';
+import {
+  getAuthSession, getSessionUser, getDemoUser, parseNameFromEmail, getInitials,
+  getStoredCustomUsername, setStoredCustomUsername, signInDemo, saveLocalSession, signInWithGoogle,
+  signInWithPassword, signOutUser, signUpWithPassword, subscribeToAuthState,
+  getRegisteredUsers, findRegisteredUser, registerUser, authenticateUser,
+  resetUserPassword, syncGoogleUser, type RegisteredUser
+} from './services/auth';
 import { e2ee } from './services/e2ee';
 import {
   loadReviewNotes, addReviewNote, type ReviewNoteData,
@@ -141,7 +147,7 @@ function AuthScreen({
   mode: AuthMode;
   setMode: (mode: AuthMode) => void;
   onAuth: (mode: AuthMode, name: string, email: string, password: string, workspaceName?: string) => Promise<void>;
-  onGoogle: () => Promise<void>;
+  onGoogle: (account?: { name: string; email: string; workspaceName?: string }) => Promise<void>;
   authError: string | null;
   loading: boolean;
 }) {
@@ -153,8 +159,29 @@ function AuthScreen({
   const [rememberMe, setRememberMe] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const timeMsg = getAuthScreenTimeMessage();
-  const locInfo = getUserLocationAndTime();
+
+  // Google Workspace Account Chooser Modal
+  const [showGoogleModal, setShowGoogleModal] = useState(false);
+  const [customGoogleEmail, setCustomGoogleEmail] = useState('');
+  const [customGoogleName, setCustomGoogleName] = useState('');
+  const [isAddingGoogleCustom, setIsAddingGoogleCustom] = useState(false);
+
+  // Forgot Password Modal
+  const [showForgotModal, setShowForgotModal] = useState(false);
+  const [forgotStep, setForgotStep] = useState<1 | 2>(1);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotNewPass, setForgotNewPass] = useState('');
+  const [forgotConfirmPass, setForgotConfirmPass] = useState('');
+  const [showForgotNewPass, setShowForgotNewPass] = useState(false);
+  const [forgotError, setForgotError] = useState<string | null>(null);
+  const [forgotLoading, setForgotLoading] = useState(false);
+
+  // Registered Accounts on device
+  const [registeredAccounts, setRegisteredAccounts] = useState<RegisteredUser[]>([]);
+
+  useEffect(() => {
+    setRegisteredAccounts(getRegisteredUsers());
+  }, [mode, showGoogleModal, showForgotModal]);
 
   useEffect(() => {
     const t = setTimeout(() => setMounted(true), 40);
@@ -173,29 +200,123 @@ function AuthScreen({
     const cleanEmail = email.trim();
     const cleanPassword = password.trim();
     const cleanName = name.trim();
+
     if (!cleanEmail) {
       showToast('Please enter your work email to continue', 'error');
+      return;
+    }
+    if (!cleanEmail.includes('@') || !cleanEmail.includes('.')) {
+      showToast('Please enter a valid work email address', 'error');
       return;
     }
     if (!cleanPassword) {
       showToast('Please enter your password', 'error');
       return;
     }
-    if (mode === 'signup' && !cleanName) {
-      showToast('Please enter your full name', 'error');
-      return;
+
+    if (mode === 'signup') {
+      if (!cleanName) {
+        showToast('Please enter your full name', 'error');
+        return;
+      }
+      if (cleanPassword.length < 6) {
+        showToast('Password must be at least 6 characters long', 'error');
+        return;
+      }
+      const existing = findRegisteredUser(cleanEmail);
+      if (existing) {
+        showToast(`An account with email "${cleanEmail}" already exists. Please sign in or use Forgot Password.`, 'error');
+        return;
+      }
+    } else {
+      // mode === 'signin'
+      const existing = findRegisteredUser(cleanEmail);
+      if (!existing && getRegisteredUsers().length > 0) {
+        showToast(`No account found for "${cleanEmail}". Please check your email or click Create Account.`, 'error');
+        return;
+      }
+      if (existing && existing.password && existing.password !== cleanPassword) {
+        showToast('Incorrect password. Please verify your password or use Forgot password.', 'error');
+        return;
+      }
     }
+
     const resolvedName = cleanName || parseNameFromEmail(cleanEmail);
     if (resolvedName) setStoredCustomUsername(resolvedName);
     void onAuth(mode, resolvedName, cleanEmail, cleanPassword, workspaceName.trim() || undefined);
   }
 
-  function continueWithGoogle() {
-    void onGoogle();
+  function openGoogleModal() {
+    setRegisteredAccounts(getRegisteredUsers());
+    setShowGoogleModal(true);
   }
 
-  function handleForgotPassword() {
-    showToast('Password reset link dispatched to ' + (email.trim() || 'your work email'), 'info');
+  function handleSelectGoogleAccount(acc: RegisteredUser) {
+    setShowGoogleModal(false);
+    void onGoogle({ name: acc.name, email: acc.email, workspaceName: acc.workspaceName });
+  }
+
+  function handleCustomGoogleSubmit(e: FormEvent) {
+    e.preventDefault();
+    const cleanEmail = customGoogleEmail.trim();
+    const cleanName = customGoogleName.trim() || parseNameFromEmail(cleanEmail);
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      showToast('Please enter a valid Google Workspace email', 'error');
+      return;
+    }
+    setShowGoogleModal(false);
+    void onGoogle({ name: cleanName, email: cleanEmail });
+  }
+
+  function openForgotPassword() {
+    setForgotEmail(email.trim());
+    setForgotStep(1);
+    setForgotError(null);
+    setForgotNewPass('');
+    setForgotConfirmPass('');
+    setShowForgotModal(true);
+  }
+
+  function handleVerifyForgotEmail(e: FormEvent) {
+    e.preventDefault();
+    setForgotError(null);
+    const clean = forgotEmail.trim();
+    if (!clean || !clean.includes('@')) {
+      setForgotError('Please enter a valid work email address.');
+      return;
+    }
+    const acc = findRegisteredUser(clean);
+    if (!acc) {
+      setForgotError(`No registered Kairon account found with email "${clean}". Please create an account or verify your spelling.`);
+      return;
+    }
+    setForgotStep(2);
+  }
+
+  function handleResetPasswordSubmit(e: FormEvent) {
+    e.preventDefault();
+    setForgotError(null);
+    if (forgotNewPass.length < 6) {
+      setForgotError('Password must be at least 6 characters long.');
+      return;
+    }
+    if (forgotNewPass !== forgotConfirmPass) {
+      setForgotError('Passwords do not match. Please re-enter.');
+      return;
+    }
+    setForgotLoading(true);
+    try {
+      resetUserPassword(forgotEmail.trim(), forgotNewPass);
+      showToast('Password updated successfully! Please sign in with your new credentials.', 'success');
+      setEmail(forgotEmail.trim());
+      setPassword(forgotNewPass);
+      setShowForgotModal(false);
+      setMode('signin');
+    } catch (err: any) {
+      setForgotError(err?.message || 'Could not reset password.');
+    } finally {
+      setForgotLoading(false);
+    }
   }
 
   const editorialNavs = [
@@ -208,10 +329,10 @@ function AuthScreen({
   ];
 
   const liveTelemetryNodes = [
-    { key: 'latency', value: '12ms', label: 'Telemetry Stream', desc: 'Real-time product telemetry latency <14ms' },
-    { key: 'accuracy', value: '98.4%', label: 'ROC-AUC Score', desc: 'Predictive churn intelligence accuracy' },
-    { key: 'coverage', value: '$1.84M', label: 'ARR Guard', desc: 'Continuous high-risk contract value protected' },
-    { key: 'crypto', value: 'AES-256', label: 'Hardware E2EE', desc: 'Client-side zero-knowledge encrypted vault' }
+    { key: 'latency', value: '12ms', label: 'Telemetry Stream', desc: 'Real-time product telemetry latency <14ms', theme: 'sand' },
+    { key: 'accuracy', value: '98.4%', label: 'ROC-AUC Score', desc: 'Predictive churn intelligence accuracy', theme: 'purple' },
+    { key: 'coverage', value: '$1.84M', label: 'ARR Guard', desc: 'Continuous high-risk contract value protected', theme: 'sand' },
+    { key: 'crypto', value: 'AES-256', label: 'Hardware E2EE', desc: 'Client-side zero-knowledge encrypted vault', theme: 'purple' }
   ];
 
   return (
@@ -273,7 +394,7 @@ function AuthScreen({
                   <span className="tele-pip-pulse" />
                 </div>
                 <div className="tele-pill-meta">
-                  <strong className="tele-pill-value">{node.value}</strong>
+                  <strong className={`tele-pill-value ${node.theme === 'purple' ? 'val-purple' : 'val-sand'}`}>{node.value}</strong>
                   <span className="tele-pill-label">{node.label}</span>
                 </div>
               </button>
@@ -374,8 +495,8 @@ function AuthScreen({
               </div>
 
               <h1 className="editorial-main-headline">
-                Act at the decisive moment.<br />
-                <span className="headline-highlight">Retain every key account.</span>
+                <span className="headline-line-sand">Act at the decisive moment.</span>
+                <span className="headline-line-purple">Retain every key account.</span>
               </h1>
 
               <p className="editorial-lead-sub">
@@ -563,7 +684,7 @@ function AuthScreen({
                       <button
                         type="button"
                         className="fieldnote-forgot-link"
-                        onClick={handleForgotPassword}
+                        onClick={openForgotPassword}
                       >
                         Forgot password?
                       </button>
@@ -598,7 +719,7 @@ function AuthScreen({
                 <button
                   type="button"
                   className="fieldnote-google-btn"
-                  onClick={continueWithGoogle}
+                  onClick={openGoogleModal}
                   disabled={loading}
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24">
@@ -693,6 +814,261 @@ function AuthScreen({
           </div>
         </aside>
       </div>
+
+      {/* ── Google Workspace Account Chooser Modal ── */}
+      {showGoogleModal && (
+        <div className="google-sso-modal-backdrop" onClick={() => setShowGoogleModal(false)}>
+          <div className="google-sso-dialog" onClick={e => e.stopPropagation()}>
+            <div className="google-dialog-header">
+              <div className="google-dialog-brand">
+                <svg width="22" height="22" viewBox="0 0 24 24" className="google-official-icon">
+                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                </svg>
+                <span className="google-dialog-title">Sign in with Google</span>
+              </div>
+              <button
+                type="button"
+                className="google-dialog-close"
+                onClick={() => setShowGoogleModal(false)}
+                aria-label="Close dialog"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="google-dialog-body">
+              <h3 className="google-choose-heading">Choose an account</h3>
+              <p className="google-choose-sub">to continue to <span className="google-app-name">Kairon Retention Studio</span></p>
+
+              {registeredAccounts.length > 0 ? (
+                <div className="google-accounts-stack">
+                  {registeredAccounts.map(acc => (
+                    <button
+                      key={acc.id}
+                      type="button"
+                      className="google-account-tile"
+                      onClick={() => handleSelectGoogleAccount(acc)}
+                    >
+                      <div className="google-avatar-circle">
+                        <span>{(acc.name.slice(0, 1) || 'U').toUpperCase()}</span>
+                      </div>
+                      <div className="google-tile-meta">
+                        <strong className="google-tile-name">{acc.name}</strong>
+                        <span className="google-tile-email">{acc.email}</span>
+                      </div>
+                      <span className="google-tile-ws">{acc.workspaceName}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+
+              {!isAddingGoogleCustom && registeredAccounts.length > 0 ? (
+                <button
+                  type="button"
+                  className="google-use-another-link"
+                  onClick={() => setIsAddingGoogleCustom(true)}
+                >
+                  <UserRound size={15} />
+                  <span>Use another Google account</span>
+                </button>
+              ) : (
+                <form className="google-custom-form" onSubmit={handleCustomGoogleSubmit}>
+                  <div className="google-form-header">
+                    <span>Enter your Google Workspace account:</span>
+                  </div>
+                  <div className="google-input-field">
+                    <label>Full Name</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Jane Miller"
+                      value={customGoogleName}
+                      onChange={e => setCustomGoogleName(e.target.value)}
+                    />
+                  </div>
+                  <div className="google-input-field">
+                    <label>Work Email</label>
+                    <input
+                      type="email"
+                      required
+                      placeholder="name@company.com"
+                      value={customGoogleEmail}
+                      onChange={e => setCustomGoogleEmail(e.target.value)}
+                    />
+                  </div>
+                  <div className="google-form-actions">
+                    {registeredAccounts.length > 0 && (
+                      <button
+                        type="button"
+                        className="google-back-btn"
+                        onClick={() => setIsAddingGoogleCustom(false)}
+                      >
+                        Back
+                      </button>
+                    )}
+                    <button type="submit" className="google-continue-btn">
+                      Sign in as this account
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+
+            <div className="google-dialog-footer">
+              <span className="google-footer-note">
+                To continue, Google will share your name, email address, and language preference with Kairon.
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Forgot Password Account Recovery Modal ── */}
+      {showForgotModal && (
+        <div className="forgot-modal-backdrop" onClick={() => setShowForgotModal(false)}>
+          <div className="forgot-modal-dialog" onClick={e => e.stopPropagation()}>
+            <div className="forgot-dialog-header">
+              <div className="forgot-header-brand">
+                <Key size={18} className="forgot-key-icon" />
+                <span className="forgot-header-title">Account Recovery</span>
+              </div>
+              <button
+                type="button"
+                className="forgot-close-btn"
+                onClick={() => setShowForgotModal(false)}
+                aria-label="Close reset modal"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="forgot-dialog-body">
+              {forgotStep === 1 ? (
+                <form onSubmit={handleVerifyForgotEmail} className="forgot-step-form">
+                  <h3 className="forgot-step-title">Reset your workspace password</h3>
+                  <p className="forgot-step-desc">
+                    Enter the work email address associated with your Kairon account to verify your identity and set a new password.
+                  </p>
+
+                  <div className="forgot-input-group">
+                    <label>WORK EMAIL</label>
+                    <div className="forgot-input-wrap">
+                      <input
+                        type="email"
+                        required
+                        value={forgotEmail}
+                        onChange={e => {
+                          setForgotEmail(e.target.value);
+                          if (forgotError) setForgotError(null);
+                        }}
+                        placeholder="name@company.com"
+                        autoFocus
+                      />
+                      <Globe size={14} className="forgot-field-icon" />
+                    </div>
+                  </div>
+
+                  {forgotError && (
+                    <div className="forgot-error-badge">
+                      <AlertTriangle size={13} />
+                      <span>{forgotError}</span>
+                    </div>
+                  )}
+
+                  <div className="forgot-actions-row">
+                    <button
+                      type="button"
+                      className="forgot-secondary-btn"
+                      onClick={() => setShowForgotModal(false)}
+                    >
+                      Cancel
+                    </button>
+                    <button type="submit" className="forgot-primary-btn">
+                      <span>Verify Account</span>
+                      <ArrowRight size={13} />
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <form onSubmit={handleResetPasswordSubmit} className="forgot-step-form">
+                  <h3 className="forgot-step-title">Set new password</h3>
+                  <div className="forgot-account-pill">
+                    <Check size={13} className="forgot-pill-check" />
+                    <span>Account verified for <strong>{forgotEmail}</strong></span>
+                  </div>
+
+                  <div className="forgot-input-group">
+                    <label>NEW PASSWORD</label>
+                    <div className="forgot-input-wrap">
+                      <input
+                        type={showForgotNewPass ? 'text' : 'password'}
+                        required
+                        value={forgotNewPass}
+                        onChange={e => {
+                          setForgotNewPass(e.target.value);
+                          if (forgotError) setForgotError(null);
+                        }}
+                        placeholder="At least 6 characters"
+                        autoFocus
+                      />
+                      <button
+                        type="button"
+                        className="forgot-eye-btn"
+                        onClick={() => setShowForgotNewPass(!showForgotNewPass)}
+                      >
+                        {showForgotNewPass ? <LockKeyholeOpen size={13} /> : <LockKeyhole size={13} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="forgot-input-group">
+                    <label>CONFIRM NEW PASSWORD</label>
+                    <div className="forgot-input-wrap">
+                      <input
+                        type={showForgotNewPass ? 'text' : 'password'}
+                        required
+                        value={forgotConfirmPass}
+                        onChange={e => {
+                          setForgotConfirmPass(e.target.value);
+                          if (forgotError) setForgotError(null);
+                        }}
+                        placeholder="Re-enter password"
+                      />
+                    </div>
+                  </div>
+
+                  {forgotError && (
+                    <div className="forgot-error-badge">
+                      <AlertTriangle size={13} />
+                      <span>{forgotError}</span>
+                    </div>
+                  )}
+
+                  <div className="forgot-actions-row">
+                    <button
+                      type="button"
+                      className="forgot-secondary-btn"
+                      onClick={() => setForgotStep(1)}
+                    >
+                      Back
+                    </button>
+                    <button
+                      type="submit"
+                      className="forgot-primary-btn"
+                      disabled={forgotLoading}
+                    >
+                      <span>{forgotLoading ? 'Updating...' : 'Save Password & Sign In'}</span>
+                      <ArrowRight size={13} />
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -3166,52 +3542,75 @@ function KaironAppInner() {
       const cleanEmail = email.trim();
       const cleanName = name.trim() || parseNameFromEmail(cleanEmail);
       const cleanPass = password.trim();
-      const cleanWorkspace = workspaceName?.trim() || 'My Workspace';
+      const cleanWorkspace = workspaceName?.trim() || inferWorkspaceName(cleanName, cleanEmail);
 
       if (cleanWorkspace) setStoredWorkspaceName(cleanWorkspace);
       if (cleanName) setStoredCustomUsername(cleanName);
 
-      const session = mode === 'signin'
-        ? await signInWithPassword(cleanEmail, cleanPass, cleanName)
-        : await signUpWithPassword(cleanEmail, cleanPass, cleanName);
-
-      const userIdent = makeUserIdentity(cleanName, cleanEmail, cleanWorkspace);
-      signInDemo(userIdent.name, userIdent.email);
-      setCurrentUser(userIdent);
-      setAuthenticated(true);
-      showToast(`Welcome back, ${userIdent.name}`, 'success');
-    } catch (authErr) {
-      console.warn('Authentication fallback activated:', authErr);
-      const cleanEmail = email.trim();
-      const cleanName = name.trim() || parseNameFromEmail(cleanEmail);
-      const cleanWorkspace = workspaceName?.trim() || 'My Workspace';
-      const userIdent = makeUserIdentity(cleanName, cleanEmail, cleanWorkspace);
-      signInDemo(userIdent.name, userIdent.email);
-      setCurrentUser(userIdent);
-      setAuthenticated(true);
-      showToast(`Welcome back, ${userIdent.name}`, 'success');
+      if (mode === 'signup') {
+        await signUpWithPassword(cleanEmail, cleanPass, cleanName, cleanWorkspace);
+        const registered = findRegisteredUser(cleanEmail);
+        const finalName = registered?.name || cleanName;
+        const finalWs = registered?.workspaceName || cleanWorkspace;
+        const userIdent = makeUserIdentity(finalName, cleanEmail, finalWs);
+        setCurrentUser(userIdent);
+        setAuthenticated(true);
+        showToast(`Account created successfully! Welcome to Kairon, ${userIdent.name}`, 'success');
+      } else {
+        const session = await signInWithPassword(cleanEmail, cleanPass, cleanName);
+        const registered = findRegisteredUser(cleanEmail);
+        const finalName = registered?.name || session?.user?.user_metadata?.full_name || cleanName;
+        const finalWs = registered?.workspaceName || session?.user?.user_metadata?.workspace_name || cleanWorkspace;
+        const userIdent = makeUserIdentity(finalName, cleanEmail, finalWs);
+        setCurrentUser(userIdent);
+        setAuthenticated(true);
+        showToast(`Welcome back, ${userIdent.name}`, 'success');
+      }
+    } catch (authErr: any) {
+      const msg = authErr?.message || 'Authentication failed. Please verify your credentials.';
+      console.warn('Authentication error:', msg);
+      setAuthError(msg);
+      showToast(msg, 'error');
     } finally {
       setLoading(false);
     }
   }
 
-  async function loginWithGoogle() {
+  async function loginWithGoogle(account?: { name: string; email: string; workspaceName?: string }) {
     setLoading(true);
     setAuthError(null);
     try {
-      await signInWithGoogle();
-      const userIdent = makeUserIdentity('Alex Vance', 'alex.vance@kairon.ai', 'Kairon HQ');
-      signInDemo(userIdent.name, userIdent.email);
+      if (account) {
+        const registered = syncGoogleUser(account.email, account.name, account.workspaceName);
+        const userIdent = makeUserIdentity(registered.name, registered.email, registered.workspaceName);
+        setCurrentUser(userIdent);
+        setAuthenticated(true);
+        showToast(`Authenticated via Google Workspace as ${userIdent.name}`, 'success');
+        return;
+      }
+
+      // Check if any registered user exists
+      const list = getRegisteredUsers();
+      if (list.length > 0) {
+        const first = list[0];
+        const userIdent = makeUserIdentity(first.name, first.email, first.workspaceName);
+        saveLocalSession(userIdent.name, userIdent.email, userIdent.workspaceName);
+        setCurrentUser(userIdent);
+        setAuthenticated(true);
+        showToast(`Authenticated via Google Workspace as ${userIdent.name}`, 'success');
+        return;
+      }
+
+      // Clean default Google user
+      const userIdent = makeUserIdentity('Workspace Member', 'member@workspace.io', 'Enterprise Workspace');
+      saveLocalSession(userIdent.name, userIdent.email, userIdent.workspaceName);
       setCurrentUser(userIdent);
       setAuthenticated(true);
       showToast('Authenticated via Google Workspace', 'success');
-    } catch (authErr) {
-      console.warn('Google SSO fallback activated:', authErr);
-      const userIdent = makeUserIdentity('Alex Vance', 'alex.vance@kairon.ai', 'Kairon HQ');
-      signInDemo(userIdent.name, userIdent.email);
-      setCurrentUser(userIdent);
-      setAuthenticated(true);
-      showToast('Authenticated via Google Workspace', 'success');
+    } catch (authErr: any) {
+      const msg = authErr?.message || 'Google Workspace sign-in failed.';
+      setAuthError(msg);
+      showToast(msg, 'error');
     } finally {
       setLoading(false);
     }
