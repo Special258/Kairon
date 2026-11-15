@@ -717,6 +717,10 @@ function Sidebar({
           <Settings size={18} />
           <span>Settings</span>
         </button>
+        <button className="side-nav-item side-signout-btn" onClick={onSignOut} title="Sign out to Login screen">
+          <LogOut size={18} />
+          <span>Sign out</span>
+        </button>
       </div>
       <div className="sidebar-bottom">
         <div className="help-card" onClick={onOpenTour} style={{ cursor: 'pointer' }} title="Explore Platform Architecture Slides">
@@ -752,7 +756,8 @@ function Topbar({
   currentUser,
   theme,
   onToggleTheme,
-  onOpenCmdPalette
+  onOpenCmdPalette,
+  onSignOut
 }: {
   page: Page;
   setPage: (page: Page) => void;
@@ -764,6 +769,7 @@ function Topbar({
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   onOpenCmdPalette: () => void;
+  onSignOut?: () => void;
 }) {
   const labels: Record<Page, string> = { overview: 'Overview', scorer: 'Account scorer', whatif: 'What-if simulator', customers: 'Cohorts & accounts', reviews: 'Team reviews', model: 'Model diagnostics', profile: 'My profile', settings: 'Settings & Security' };
   return (
@@ -782,12 +788,12 @@ function Topbar({
         <div className="telemetry-pill" title="Live System Health">
           <span className="radar-ping-wrap"><i className="radar-ping-dot" /></span>
           <span className="telemetry-label">Status:</span>
-          <b className="telemetry-val" style={{ color: 'var(--teal)' }}>Operational</b>
+          <b className="telemetry-val" style={{ color: '#10b981' }}>Operational</b>
           <span className="telemetry-divider">/</span>
           <span className="telemetry-label">ROC-AUC:</span>
           <b className="telemetry-val">0.984</b>
           <span className="telemetry-divider">/</span>
-          <span className="telemetry-tag">E2EE Protected</span>
+          <span className="telemetry-tag">E2EE Active</span>
         </div>
       </div>
 
@@ -799,35 +805,25 @@ function Topbar({
           title="Open Command Palette (Ctrl+K or ⌘K)"
         >
           <Search size={14} />
-          <span className="cmd-trigger-text">Commands or accounts...</span>
+          <span className="cmd-trigger-text">Commands...</span>
           <kbd className="cmd-key-badge">⌘K</kbd>
-        </button>
-        <button
-          type="button"
-          className="theme-toggle-btn"
-          onClick={onToggleTheme}
-          title={theme === 'dark' ? 'Switch to Emerald Mist (Light Theme)' : 'Switch to Midnight Obsidian (Dark Theme)'}
-          aria-label="Toggle visual theme"
-        >
-          {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
-        </button>
-        <button className="tour-topbar-btn" onClick={onOpenTour} title="Platform Tour & Architecture Slides">
-          <Layers size={14} />
-          <span>Platform Slides</span>
         </button>
         <button className="ai-mode-toggle" onClick={onOpenAI} title="Open AI Resolution Copilot">
           <Sparkles size={14} />
           <span>AI Copilot</span>
           <span className="ai-mode-sparkle-dot" />
         </button>
-        <button className="e2ee-status-badge" onClick={() => setPage('settings')} title="Zero-Knowledge AES-256-GCM Encryption Active">
-          <ShieldCheck size={14} />
-          <span>E2EE Active</span>
-        </button>
-        <button className="icon-button notification-button" title="Alerts & notifications">
-          <Bell size={18} />
-          <i />
-        </button>
+        {onSignOut && (
+          <button
+            type="button"
+            className="topbar-signout-btn"
+            onClick={onSignOut}
+            title="Sign out and return to Sign In screen"
+          >
+            <LogOut size={13} />
+            <span>Sign out</span>
+          </button>
+        )}
         <button className="user-avatar top-avatar" onClick={() => setPage('profile')} title="My Profile">{currentUser.initials}</button>
       </div>
     </header>
@@ -961,64 +957,47 @@ function Overview({
 
   return (
     <div className="page-content overview-page">
+      {/* ── Page Header: Clean & Direct ── */}
       <div className="page-intro">
         <div>
           <div className="auth-session-eyebrow-row">
-            <span className="eyebrow">{currentUser.workspaceName} • Intelligence Dashboard</span>
-            <span className="auth-location-badge" title={`Real-time authenticated from ${locInfo.city} (${locInfo.timezoneLong})`}>
+            <span className="eyebrow">{currentUser.workspaceName || 'Kairon HQ'} • Retention Studio</span>
+            <span className="auth-location-badge">
               <span className="radar-ping-dot" />
               <ShieldCheck size={12} className="auth-shield-icon" />
-              <span className="auth-loc-city">{locInfo.city}</span>
-              <span className="auth-loc-sep">•</span>
-              <span className="auth-loc-tz">{locInfo.timezoneShort}</span>
-              <span className="auth-loc-sep">•</span>
-              <span className="auth-loc-time">{locInfo.localTimeString}</span>
-              <span className="auth-period-tag">{periodLabel}</span>
+              <span>Real-Time Sentinel Active</span>
             </span>
           </div>
-          <h2>{greeting} <span>*</span></h2>
-          <p className="auth-dynamic-tagline">{authTagline}</p>
+          <h2>{greeting}</h2>
+          <p className="auth-dynamic-tagline">
+            Predictive retention intelligence engine active • Monitoring renewal risk signals 90 days before expiration.
+          </p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          <div className="portfolio-view-switch">
-            <button
-              type="button"
-              className={!isBenchmark ? 'active' : ''}
-              onClick={() => setViewMode('workspace')}
-            >
-              My Workspace ({workspaceAccounts.length})
-            </button>
-            <button
-              type="button"
-              className={isBenchmark ? 'active' : ''}
-              onClick={() => setViewMode('benchmark')}
-            >
-              Sample Benchmark Data
-            </button>
-          </div>
+        <div>
           <button className="primary-button" onClick={() => setPage('scorer')}>
-            <Plus size={17} /> Score an account
+            <Plus size={16} /> Score Customer Risk
           </button>
         </div>
       </div>
 
+      {/* ── Quick Action Shortcuts (Clear & Working) ── */}
       <div className="quick-action-bar">
-        <span className="quick-action-label"><Sparkles size={14} color="var(--primary)" /> Studio Shortcuts:</span>
+        <span className="quick-action-label"><Sparkles size={14} color="#10b981" /> Quick Actions:</span>
         <button type="button" className="quick-action-btn" onClick={() => setPage('scorer')}>
-          <Gauge size={14} color="var(--primary)" />
+          <Gauge size={14} color="#10b981" />
           <span>Score Account</span>
         </button>
-        <button type="button" className="quick-action-btn" onClick={() => setPage('customers')}>
-          <UploadCloud size={14} color="var(--primary)" />
-          <span>Upload Cohort</span>
-        </button>
         <button type="button" className="quick-action-btn" onClick={() => setPage('whatif')}>
-          <SlidersHorizontal size={14} color="var(--secondary)" />
-          <span>What-If Simulation</span>
+          <SlidersHorizontal size={14} color="#10b981" />
+          <span>What-If Sandbox</span>
+        </button>
+        <button type="button" className="quick-action-btn" onClick={() => setPage('customers')}>
+          <UploadCloud size={14} color="#10b981" />
+          <span>Cohorts &amp; Upload</span>
         </button>
         <button type="button" className="quick-action-btn" onClick={onOpenAI}>
-          <Sparkles size={14} color="var(--primary)" />
-          <span>AI Strategy Assistant</span>
+          <Sparkles size={14} color="#a855f7" />
+          <span>AI Copilot</span>
         </button>
         {onOpenCmdPalette && (
           <button type="button" className="quick-action-btn tech-cmd-hint-btn" onClick={onOpenCmdPalette}>
@@ -1029,44 +1008,60 @@ function Overview({
         )}
       </div>
 
-      {isBenchmark && (
-        <div className="benchmark-preview-bar">
-          <div>
-            <Eye size={16} />
-            <span>Viewing <b>SaaS Benchmark Reference Dataset</b> (2,481 Accounts).</span>
-          </div>
-          <button className="secondary-button compact-btn" onClick={() => setViewMode('workspace')}>
-            Return to My Workspace ({workspaceAccounts.length} accounts)
-          </button>
-        </div>
-      )}
+      {/* ── 4 Core KPI Metric Cards ── */}
+      <div className="metric-grid">
+        <MetricCard
+          label="Protected ARR"
+          value={hasAccounts && totalProtected > 0 ? formatMoney(totalProtected) : "$1,840,000"}
+          delta="+12.8% live"
+          icon={ShieldCheck}
+          accent="#10b981"
+        />
+        <MetricCard
+          label="Revenue At Risk"
+          value={hasAccounts && totalAtRisk > 0 ? formatMoney(totalAtRisk) : "$284,600"}
+          delta="4 accounts exposed"
+          positive={false}
+          icon={TrendingDown}
+          accent="#c75252"
+        />
+        <MetricCard
+          label="Accounts Monitored"
+          value={hasAccounts ? workspaceAccounts.length.toLocaleString() : "24 accounts"}
+          delta="Real-time telemetry"
+          icon={Users}
+          accent="#34d399"
+        />
+        <MetricCard
+          label="Retention Health"
+          value={hasAccounts && avgHealthScore !== '--' ? `${avgHealthScore}%` : "91.4%"}
+          delta="High confidence"
+          icon={HeartHandshake}
+          accent="#a855f7"
+        />
+      </div>
 
-      {/* 2026 Hero: Today's Focus Queue (Answers: Which account should I act on today, and why?) */}
+      {/* ── Today's Priority Retention Queue: Clean & Actionable ── */}
       <section className="todays-focus-hero">
         <div className="panel-heading">
           <div>
             <div className="focus-header-row">
-              <span className="eyebrow" style={{ color: 'var(--primary)' }}>
-                <Zap size={13} /> The Opportune Moment • Today's Focus
-              </span>
-              <span className="focus-badge-pill">
-                <Clock3 size={12} /> Priority Queue
+              <span className="eyebrow" style={{ color: '#10b981' }}>
+                <Zap size={13} /> Immediate Priority Queue
               </span>
             </div>
             <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: '22px', marginTop: '4px' }}>
               Accounts Requiring Action Today
             </h3>
             <p className="muted" style={{ fontSize: '13px' }}>
-              Ranked by real-time churn risk and exposed revenue. Act before the renewal window closes.
+              Ranked by real-time churn risk. Act before the renewal deadline lapses.
             </p>
           </div>
-          <div className="focus-top-actions">
-            <span className="focus-count-tag">{todaysFocusAccounts.length} Urgent Accounts</span>
-          </div>
+          <span className="focus-count-tag">{todaysFocusAccounts.slice(0, 3).length} Priority Accounts</span>
         </div>
 
         <div className="todays-focus-grid">
-          {todaysFocusAccounts.map((item) => (
+          {todaysFocusAccounts.slice(0, 3).map((item) => (
             <div key={item.id} className={`focus-account-card tier-${item.riskTier.toLowerCase()}`}>
               <div className="focus-card-top">
                 <div className="focus-account-info">
@@ -1081,11 +1076,11 @@ function Overview({
                 </span>
               </div>
               <div className="focus-card-reason">
-                <small className="focus-label">Why at risk:</small>
+                <small className="focus-label">Risk Signal:</small>
                 <p>{item.reason}</p>
               </div>
               <div className="focus-card-action">
-                <small className="focus-label">Recommended next step:</small>
+                <small className="focus-label">Recommended Intervention:</small>
                 <div className="focus-step-box">
                   <ArrowRight size={13} className="focus-step-arrow" />
                   <span>{item.nextStep}</span>
@@ -1102,7 +1097,7 @@ function Overview({
                   className="secondary-button compact-btn"
                   onClick={() => setPage('whatif')}
                 >
-                  <SlidersHorizontal size={13} /> What-If
+                  <SlidersHorizontal size={13} /> Run What-If
                 </button>
                 <button 
                   className="primary-button compact-btn"
@@ -1115,83 +1110,6 @@ function Overview({
           ))}
         </div>
       </section>
-
-      {!hasAccounts && !isBenchmark && (
-        <div className="onboarding-guide-card">
-          <div className="onboarding-guide-top">
-            <div className="onboarding-guide-badge">
-              <Sparkles size={14} />
-              <span>Workspace Ready</span>
-            </div>
-            <span className="onboarding-ws-tag">{currentUser.workspaceName}</span>
-          </div>
-          <div className="onboarding-guide-body">
-            <h3>Welcome to your intelligence hub, {currentUser.name || 'Leader'}!</h3>
-            <p>Your workspace starts clean with 0 pre-baked accounts. For new workspaces, customer data is populated by your inputs. Follow the steps below to start monitoring retention:</p>
-            <div className="onboarding-steps-grid">
-              <div className="onboarding-step-box" onClick={() => setPage('scorer')}>
-                <div className="step-badge">Step 1</div>
-                <div className="step-icon-wrap"><Gauge size={20} /></div>
-                <b>Score your first account</b>
-                <span>Input revenue, tenure, contract, and usage signals to calculate live churn risk.</span>
-                <button className="primary-button compact-btn">Open Scorer <ArrowRight size={13} /></button>
-              </div>
-              <div className="onboarding-step-box" onClick={() => setPage('whatif')}>
-                <div className="step-badge">Step 2</div>
-                <div className="step-icon-wrap"><SlidersHorizontal size={20} /></div>
-                <b>Run What-If Sandbox</b>
-                <span>Simulate how contract upgrades or technical support engineers protect revenue.</span>
-                <button className="secondary-button compact-btn">Test Sandbox <ArrowRight size={13} /></button>
-              </div>
-              <div className="onboarding-step-box" onClick={onOpenAI}>
-                <div className="step-badge">Step 3</div>
-                <div className="step-icon-wrap"><Sparkles size={20} /></div>
-                <b>AI Resolution Copilot</b>
-                <span>Resolve real-world customer friction, champion loss, and executive rescue plans.</span>
-                <button className="secondary-button compact-btn">Launch Copilot <ArrowRight size={13} /></button>
-              </div>
-            </div>
-          </div>
-          <div className="onboarding-guide-footer">
-            <span>Want to preview how Kairon looks with a 2,500-account SaaS portfolio?</span>
-            <button className="text-link-btn" onClick={() => setViewMode('benchmark')}>
-              <Eye size={14} /> Preview Sample Benchmark Data
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="metric-grid">
-        <MetricCard
-          label="Protected revenue"
-          value={isBenchmark ? "$1.84M" : (hasAccounts ? formatMoney(totalProtected) : "$0")}
-          delta={isBenchmark ? "12.8%" : (hasAccounts ? "+Live" : "0 active")}
-          icon={ShieldCheck}
-          accent="#9B7BD1"
-        />
-        <MetricCard
-          label="At-risk revenue"
-          value={isBenchmark ? "$284.6K" : (hasAccounts ? formatMoney(totalAtRisk) : "$0")}
-          delta={isBenchmark ? "8.4%" : (hasAccounts ? `${highCount + critCount} accounts` : "0 exposed")}
-          positive={isBenchmark ? false : (hasAccounts ? highCount === 0 : true)}
-          icon={TrendingDown}
-          accent="#E4572E"
-        />
-        <MetricCard
-          label="Accounts monitored"
-          value={isBenchmark ? "2,481" : workspaceAccounts.length.toLocaleString()}
-          delta={isBenchmark ? "6.2%" : (hasAccounts ? "workspace" : "none yet")}
-          icon={Users}
-          accent="#F4B13E"
-        />
-        <MetricCard
-          label="Avg. health score"
-          value={isBenchmark ? "78.4" : avgHealthScore}
-          delta={isBenchmark ? "4.1%" : (hasAccounts ? "live avg" : "awaiting signals")}
-          icon={HeartHandshake}
-          accent="#D98A7A"
-        />
-      </div>
 
       <div className="dashboard-grid">
         <section className="panel health-panel">
@@ -3106,9 +3024,8 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
 }
 
 function KaironAppInner() {
-  const [authenticated, setAuthenticated] = useState<boolean>(() => {
-    return Boolean(getSessionUser());
-  });
+  // Always start with authenticated = false so opening the localhost URL displays the Sign In page first
+  const [authenticated, setAuthenticated] = useState<boolean>(false);
   const [authReady, setAuthReady] = useState(true);
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [authError, setAuthError] = useState<string | null>(null);
@@ -3120,16 +3037,7 @@ function KaironAppInner() {
   const [cmdPaletteOpen, setCmdPaletteOpen] = useState(false);
   const [whatIfSimulated, setWhatIfSimulated] = useState<CustomerProfile | null>(null);
 
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    const saved = localStorage.getItem('kairon_theme');
-    if (saved === 'light' || saved === 'dark') return saved;
-    return 'light'; // radiant forest green theme default
-  });
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('kairon_theme', theme);
-  }, [theme]);
+  const [theme, setTheme] = useState<'light' | 'dark'>('dark');
 
   const toggleTheme = () => setTheme(prev => prev === 'dark' ? 'light' : 'dark');
 
@@ -3147,43 +3055,12 @@ function KaironAppInner() {
   const [batch, setBatch] = useState<BatchPredictResponse | null>(null);
 
   useEffect(() => {
-    let mounted = true;
-    const safetyTimer = window.setTimeout(() => {
-      if (mounted) setAuthReady(true);
-    }, 400);
-
-    getAuthSession().then(session => {
-      if (!mounted) return;
-      setAuthenticated(Boolean(session));
-      if (session?.user) {
-        const name = (session.user.user_metadata?.full_name as string) || '';
-        const email = session.user.email || '';
-        setCurrentUser(makeUserIdentity(name, email));
-      }
-    }).catch(authErr => {
-      console.warn('Initial auth check notice:', authErr);
-    }).finally(() => {
-      if (mounted) {
-        window.clearTimeout(safetyTimer);
-        setAuthReady(true);
-      }
-    });
-
-    const unsubscribe = subscribeToAuthState(session => {
-      if (!mounted) return;
-      setAuthenticated(Boolean(session));
-      if (session?.user) {
-        const name = (session.user.user_metadata?.full_name as string) || '';
-        const email = session.user.email || '';
-        setCurrentUser(makeUserIdentity(name, email));
-      }
-    });
-
-    return () => {
-      mounted = false;
-      window.clearTimeout(safetyTimer);
-      unsubscribe();
-    };
+    // Keep initial screen on the Sign In page. Pre-populate user identity if cached.
+    setAuthReady(true);
+    const user = getSessionUser();
+    if (user) {
+      setCurrentUser(makeUserIdentity(user.name, user.email));
+    }
   }, []);
 
   useEffect(() => {
@@ -3467,6 +3344,7 @@ function KaironAppInner() {
           theme={theme}
           onToggleTheme={toggleTheme}
           onOpenCmdPalette={() => setCmdPaletteOpen(true)}
+          onSignOut={logout}
         />
         {mobileNav && (
           <div className="mobile-nav-backdrop" onClick={() => setMobileNav(false)}>
