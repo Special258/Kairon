@@ -24,6 +24,7 @@ export interface RegisteredUser {
   provider?: 'password' | 'google';
   avatarUrl?: string;
   twoFactorVerified?: boolean;
+  securityPin?: string;
 }
 
 export function getRegisteredUsers(): RegisteredUser[] {
@@ -47,7 +48,7 @@ export function findRegisteredUser(email: string): RegisteredUser | undefined {
   return getRegisteredUsers().find(u => u.email.toLowerCase() === clean);
 }
 
-export function registerUser(name: string, email: string, password: string, workspaceName?: string): RegisteredUser {
+export function registerUser(name: string, email: string, password: string, workspaceName?: string, securityPin?: string): RegisteredUser {
   const cleanEmail = (email || '').trim().toLowerCase();
   const cleanName = (name || '').trim();
   const cleanPass = (password || '').trim();
@@ -68,6 +69,8 @@ export function registerUser(name: string, email: string, password: string, work
   }
 
   const cleanWs = (workspaceName || '').trim() || `${cleanName.split(' ')[0]}'s Workspace`;
+  const cleanPin = (securityPin || '1234').replace(/\D/g, '').slice(0, 4) || '1234';
+
   const newUser: RegisteredUser = {
     id: 'user-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     email: cleanEmail,
@@ -77,7 +80,8 @@ export function registerUser(name: string, email: string, password: string, work
     role: 'Customer Success Lead',
     createdAt: new Date().toISOString(),
     provider: 'password',
-    twoFactorVerified: true
+    twoFactorVerified: true,
+    securityPin: cleanPin
   };
 
   const currentList = getRegisteredUsers();
@@ -89,9 +93,10 @@ export function registerUser(name: string, email: string, password: string, work
   return newUser;
 }
 
-export function authenticateUser(email: string, password: string): RegisteredUser {
+export function authenticateUser(email: string, password: string, securityPin?: string): RegisteredUser {
   const cleanEmail = (email || '').trim().toLowerCase();
   const cleanPass = (password || '').trim();
+  const cleanPin = (securityPin || '').replace(/\D/g, '').slice(0, 4);
 
   if (!cleanEmail) {
     throw new Error('Please enter your work email.');
@@ -107,6 +112,13 @@ export function authenticateUser(email: string, password: string): RegisteredUse
 
   if (user.password && user.password !== cleanPass) {
     throw new Error('Incorrect password. Please verify your password or use Forgot password.');
+  }
+
+  // Validate 4-digit Security PIN if configured
+  if (user.securityPin && cleanPin) {
+    if (user.securityPin !== cleanPin) {
+      throw new Error('Incorrect 4-digit security PIN. Please enter your valid 4-digit PIN.');
+    }
   }
 
   // Update session
@@ -345,14 +357,14 @@ export function createLocalSession(name?: string, email?: string, workspaceName?
   } as unknown as Session;
 }
 
-export async function signInWithPassword(email: string, password: string, customUsername?: string): Promise<Session | null> {
+export async function signInWithPassword(email: string, password: string, customUsername?: string, securityPin?: string): Promise<Session | null> {
   const cleanEmail = email.trim();
   const explicitName = customUsername?.trim() || getStoredCustomUsername() || parseNameFromEmail(cleanEmail);
   if (customUsername?.trim()) {
     localStorage.setItem(CUSTOM_USERNAME_KEY, customUsername.trim());
   }
   if (!supabase || configuredAuthProvider === 'local' || !authConfigured) {
-    const user = authenticateUser(cleanEmail, password);
+    const user = authenticateUser(cleanEmail, password, securityPin);
     return createLocalSession(user.name, user.email, user.workspaceName);
   }
   try {
@@ -374,19 +386,19 @@ export async function signInWithPassword(email: string, password: string, custom
     throw new Error(error?.message || 'Authentication rejected');
   } catch (err: any) {
     // If Supabase rejected or was unreachable, authenticate against local registered accounts
-    const user = authenticateUser(cleanEmail, password);
+    const user = authenticateUser(cleanEmail, password, securityPin);
     return createLocalSession(user.name, user.email, user.workspaceName);
   }
 }
 
-export async function signUpWithPassword(email: string, password: string, name: string, workspaceName?: string): Promise<Session | null> {
+export async function signUpWithPassword(email: string, password: string, name: string, workspaceName?: string, securityPin?: string): Promise<Session | null> {
   const cleanEmail = email.trim();
   const cleanName = name.trim() || getStoredCustomUsername() || parseNameFromEmail(cleanEmail);
   if (name.trim()) {
     localStorage.setItem(CUSTOM_USERNAME_KEY, name.trim());
   }
   if (!supabase || configuredAuthProvider === 'local' || !authConfigured) {
-    const user = registerUser(cleanName, cleanEmail, password, workspaceName);
+    const user = registerUser(cleanName, cleanEmail, password, workspaceName, securityPin);
     return createLocalSession(user.name, user.email, user.workspaceName);
   }
   try {

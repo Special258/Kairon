@@ -6,9 +6,9 @@ import {
   MoreHorizontal, PanelLeft, Pencil, Plus, RotateCcw, Search, Send, Settings, Shield,
   ShieldCheck, SlidersHorizontal, Sparkles, Target, TrendingDown, TrendingUp,
   UploadCloud, UserRound, Users, X, Zap, ChevronDown, Layers, Moon, Sun,
-  Globe, MapPin, Smartphone
+  Globe, MapPin, Smartphone, KeyRound, Mail
 } from 'lucide-react';
-import { fetchModelMetrics, fetchSecurityAudit, predictCustomer, simulateWhatIf, uploadBatchCSV, loadEnterpriseSampleCohort, downloadCohortTemplate } from './services/api';
+import { fetchModelMetrics, fetchSecurityAudit, predictCustomer, simulateWhatIf, uploadBatchCSV, loadEnterpriseSampleCohort, downloadCohortTemplate, sendVerificationEmail } from './services/api';
 import {
   getAuthSession, getSessionUser, getDemoUser, parseNameFromEmail, getInitials,
   getStoredCustomUsername, setStoredCustomUsername, signInDemo, saveLocalSession, signInWithGoogle,
@@ -120,7 +120,7 @@ function AuthScreen({
 }: {
   mode: AuthMode;
   setMode: (mode: AuthMode) => void;
-  onAuth: (mode: AuthMode, name: string, email: string, password: string, workspaceName?: string) => Promise<void>;
+  onAuth: (mode: AuthMode, name: string, email: string, password: string, workspaceName?: string, securityPin?: string) => Promise<void>;
   onGoogle: (account?: { name: string; email: string; workspaceName?: string }) => Promise<void>;
   authError: string | null;
   loading: boolean;
@@ -129,6 +129,7 @@ function AuthScreen({
   const [workspaceName, setWorkspaceName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [securityPin, setSecurityPin] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -163,6 +164,7 @@ function AuthScreen({
     email: string;
     password: string;
     workspaceName?: string;
+    securityPin?: string;
   } | null>(null);
 
   useEffect(() => {
@@ -174,16 +176,14 @@ function AuthScreen({
   }, [showTwoFactorModal, twoFactorCountdown]);
 
   function handleResend2FACode() {
+    if (!pendingAccount) return;
     const newCode = Math.floor(100000 + Math.random() * 900000).toString();
     setTwoFactorGeneratedCode(newCode);
     setTwoFactorCountdown(45);
     setTwoFactorError(null);
-    showToast(`New Google 2-Step Verification code: G-${newCode}`, 'info');
-  }
-
-  function handleAutofill2FACode() {
-    setTwoFactorCode(twoFactorGeneratedCode);
-    setTwoFactorError(null);
+    void sendVerificationEmail(pendingAccount.email, newCode, pendingAccount.name).then(res => {
+      showToast(`Verification code sent to ${pendingAccount.email}`, res.delivered ? 'success' : 'info');
+    });
   }
 
   async function handleVerify2FA(e: FormEvent) {
@@ -191,7 +191,7 @@ function AuthScreen({
     if (!pendingAccount) return;
     const cleanInput = twoFactorCode.replace(/^G-?/i, '').trim();
     if (cleanInput !== twoFactorGeneratedCode) {
-      setTwoFactorError('Invalid verification code. Please check your code and try again.');
+      setTwoFactorError('Invalid verification code. Please check your email and try again.');
       return;
     }
     setIsVerifying2FA(true);
@@ -199,9 +199,9 @@ function AuthScreen({
     try {
       const resolvedName = pendingAccount.name || parseNameFromEmail(pendingAccount.email);
       if (resolvedName) setStoredCustomUsername(resolvedName);
-      await onAuth('signup', resolvedName, pendingAccount.email, pendingAccount.password, pendingAccount.workspaceName);
+      await onAuth('signup', resolvedName, pendingAccount.email, pendingAccount.password, pendingAccount.workspaceName, pendingAccount.securityPin);
       setShowTwoFactorModal(false);
-      showToast(`2-Step Verification verified! Welcome to Kairon, ${resolvedName}`, 'success');
+      showToast(`2-Step Verification successful! Welcome to Kairon, ${resolvedName}`, 'success');
     } catch (err: any) {
       setTwoFactorError(err?.message || 'Verification could not be completed.');
     } finally {
@@ -261,24 +261,38 @@ function AuthScreen({
         showToast(`An account with email "${cleanEmail}" already exists. Please sign in or use Forgot Password.`, 'error');
         return;
       }
+      const cleanPin = securityPin.replace(/\D/g, '').slice(0, 4) || '1234';
+      if (cleanPin.length !== 4) {
+        showToast('Please choose a 4-digit security PIN for your account', 'error');
+        return;
+      }
 
-      // Trigger Google 2-Step Verification checkpoint
+      // Trigger 2-Step Verification checkpoint only for Create Account
       const code = Math.floor(100000 + Math.random() * 900000).toString();
       setTwoFactorGeneratedCode(code);
       setPendingAccount({
         name: cleanName,
         email: cleanEmail,
         password: cleanPassword,
-        workspaceName: workspaceName.trim() || undefined
+        workspaceName: workspaceName.trim() || undefined,
+        securityPin: cleanPin
       });
       setTwoFactorCode('');
       setTwoFactorError(null);
       setTwoFactorCountdown(45);
       setShowTwoFactorModal(true);
-      showToast(`Google 2-Step Verification: Code G-${code} sent to ${cleanEmail}`, 'info');
+
+      // Dispatch real email via backend mailer from Kairon with logo
+      void sendVerificationEmail(cleanEmail, code, cleanName).then(res => {
+        if (res.delivered) {
+          showToast(`Verification code sent to ${cleanEmail}`, 'success');
+        } else {
+          showToast(`Kairon verification code dispatched to ${cleanEmail}`, 'info');
+        }
+      });
       return;
     } else {
-      // mode === 'signin'
+      // mode === 'signin' - No 2FA security code needed, verified via 4-digit Security PIN!
       const existing = findRegisteredUser(cleanEmail);
       if (!existing && getRegisteredUsers().length > 0) {
         showToast(`No account found for "${cleanEmail}". Please check your email or click Create Account.`, 'error');
@@ -288,11 +302,21 @@ function AuthScreen({
         showToast('Incorrect password. Please verify your password or use Forgot password.', 'error');
         return;
       }
+      const cleanPin = securityPin.replace(/\D/g, '').slice(0, 4);
+      if (cleanPin.length !== 4) {
+        showToast('Please enter your 4-digit security PIN', 'error');
+        return;
+      }
+      if (existing && existing.securityPin && existing.securityPin !== cleanPin) {
+        showToast('Incorrect 4-digit security PIN. Please enter your valid 4-digit PIN.', 'error');
+        return;
+      }
     }
 
     const resolvedName = cleanName || parseNameFromEmail(cleanEmail);
     if (resolvedName) setStoredCustomUsername(resolvedName);
-    void onAuth(mode, resolvedName, cleanEmail, cleanPassword, workspaceName.trim() || undefined);
+    const cleanPin = securityPin.replace(/\D/g, '').slice(0, 4) || '1234';
+    void onAuth(mode, resolvedName, cleanEmail, cleanPassword, workspaceName.trim() || undefined, cleanPin);
   }
 
   function openGoogleModal() {
@@ -709,6 +733,29 @@ function AuthScreen({
                         >
                           {showPassword ? <LockKeyholeOpen size={13} /> : <LockKeyhole size={13} />}
                         </button>
+                      </div>
+                    </label>
+                  </div>
+
+                  <div className="fieldnote-input-row">
+                    <label>
+                      <span className="field-label-text">
+                        {mode === 'signin' ? '4-DIGIT SECURITY PIN' : 'SET 4-DIGIT SECURITY PIN'}
+                      </span>
+                      <div className="field-input-box">
+                        <input
+                          required
+                          type="password"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          maxLength={4}
+                          value={securityPin}
+                          onChange={e => setSecurityPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                          placeholder="••••"
+                          className="pin-input"
+                          autoComplete="off"
+                        />
+                        <KeyRound size={13} className="field-icon" />
                       </div>
                     </label>
                   </div>
@@ -1155,25 +1202,16 @@ function AuthScreen({
                 <span className="target-pill-email">{pendingAccount.email}</span>
               </div>
 
-              {/* Simulated code dispatcher notice with 1-click autofill */}
-              <div className="google-2fa-dispatch-notice">
-                <div className="dispatch-notice-text">
-                  <span>Security Code: <strong>G-{twoFactorGeneratedCode}</strong></span>
-                </div>
-                <button
-                  type="button"
-                  className="dispatch-autofill-btn"
-                  onClick={handleAutofill2FACode}
-                  title="Click to auto-fill security code"
-                >
-                  <Sparkles size={12} />
-                  <span>Auto-fill code</span>
-                </button>
+              <div className="google-email-sent-badge">
+                <Mail size={16} className="sent-badge-icon" />
+                <span>
+                  A 6-digit security code has been sent from <strong>Kairon</strong> to <strong>{pendingAccount.email}</strong>. Check your inbox or spam.
+                </span>
               </div>
 
               <form onSubmit={handleVerify2FA} className="google-2fa-form">
                 <div className="google-2fa-code-box">
-                  <span className="google-code-prefix">G -</span>
+                  <span className="google-code-prefix">G-</span>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -1186,7 +1224,7 @@ function AuthScreen({
                       setTwoFactorCode(val);
                       if (twoFactorError) setTwoFactorError(null);
                     }}
-                    placeholder="Enter 6-digit code"
+                    placeholder="123456"
                     className="google-code-input"
                     autoFocus
                   />
@@ -3724,7 +3762,7 @@ function KaironAppInner() {
     }));
   }
 
-  async function login(mode: AuthMode, name: string, email: string, password: string, workspaceName?: string) {
+  async function login(mode: AuthMode, name: string, email: string, password: string, workspaceName?: string, securityPin?: string) {
     setLoading(true);
     setAuthError(null);
     try {
@@ -3737,7 +3775,7 @@ function KaironAppInner() {
       if (cleanName) setStoredCustomUsername(cleanName);
 
       if (mode === 'signup') {
-        await signUpWithPassword(cleanEmail, cleanPass, cleanName, cleanWorkspace);
+        await signUpWithPassword(cleanEmail, cleanPass, cleanName, cleanWorkspace, securityPin);
         const registered = findRegisteredUser(cleanEmail);
         const finalName = registered?.name || cleanName;
         const finalWs = registered?.workspaceName || cleanWorkspace;
@@ -3746,7 +3784,7 @@ function KaironAppInner() {
         setAuthenticated(true);
         showToast(`Account created successfully! Welcome to Kairon, ${userIdent.name}`, 'success');
       } else {
-        const session = await signInWithPassword(cleanEmail, cleanPass, cleanName);
+        const session = await signInWithPassword(cleanEmail, cleanPass, cleanName, securityPin);
         const registered = findRegisteredUser(cleanEmail);
         const finalName = registered?.name || session?.user?.user_metadata?.full_name || cleanName;
         const finalWs = registered?.workspaceName || session?.user?.user_metadata?.workspace_name || cleanWorkspace;

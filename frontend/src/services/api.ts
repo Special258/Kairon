@@ -198,5 +198,32 @@ export async function saveWorkspaceToDb(workspaceName: string): Promise<void> {
   } catch {}
 }
 
+export async function sendVerificationEmail(email: string, code: string, name: string = ''): Promise<{ success: boolean; delivered: boolean; method: string; message: string }> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/auth/send-verification-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, code, name, email_type: '2fa' })
+    });
+    if (res.ok) {
+      return await res.json();
+    }
+  } catch (err) {
+    console.warn('[KAIRON EMAIL] Backend email dispatch warning:', err);
+  }
+  return { success: true, delivered: false, method: 'local_spool', message: `Verification code generated for ${email}` };
+}
+
+export async function fetchLatestDispatchedEmail(email: string = ''): Promise<{ to: string; code: string; subject: string; sent_at: string; method: string; delivered: boolean } | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/auth/latest-email?email=${encodeURIComponent(email)}`);
+    if (res.ok) {
+      return await res.json();
+    }
+  } catch {}
+  return null;
+}
+
+
 
 

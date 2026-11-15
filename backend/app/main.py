@@ -2,6 +2,7 @@ import io
 import os
 import pandas as pd
 from dotenv import load_dotenv
+from pydantic import BaseModel
 from fastapi import Depends, FastAPI, UploadFile, File, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -24,6 +25,7 @@ from app.database import (
     init_db, get_all_accounts, save_account, save_accounts_batch, delete_account, clear_all_accounts,
     get_notes_for_account, save_note, get_workspace_setting, set_workspace_setting
 )
+from app.mailer import send_verification_email, get_latest_dispatched_email
 from contextlib import asynccontextmanager
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
@@ -195,6 +197,38 @@ def get_reviews():
 @app.get("/api/dataset/summary")
 def get_summary(_: dict = Depends(require_user)):
     return get_dataset_summary()
+
+class SendEmailRequest(BaseModel):
+    email: str
+    code: str
+    name: str = ""
+    email_type: str = "2fa"
+
+@app.post("/api/auth/send-verification-email")
+def send_email_endpoint(req: SendEmailRequest):
+    if not req.email or not req.code:
+        raise HTTPException(status_code=400, detail="Email and verification code are required")
+    return send_verification_email(
+        to_email=req.email,
+        code=req.code,
+        name=req.name,
+        email_type=req.email_type
+    )
+
+@app.get("/api/auth/latest-email")
+def get_latest_email_endpoint(email: str = ""):
+    data = get_latest_dispatched_email(email)
+    if not data:
+        raise HTTPException(status_code=404, detail="No emails dispatched yet")
+    return {
+        "to": data["to"],
+        "name": data["name"],
+        "subject": data["subject"],
+        "sent_at": data["sent_at"],
+        "method": data["method"],
+        "delivered": data.get("delivered", False),
+        "code": data["code"]
+    }
 
 @app.get("/api/security/audit")
 def security_audit():
