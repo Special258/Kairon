@@ -145,10 +145,10 @@ function AuthScreen({
   authError: string | null;
   loading: boolean;
 }) {
-  const [name, setName] = useState(() => getStoredCustomUsername() || 'Alex Vance');
-  const [workspaceName, setWorkspaceName] = useState(() => getStoredWorkspaceName() || 'Kairon HQ');
-  const [email, setEmail] = useState('lead@kairon.ai');
-  const [password, setPassword] = useState('kairon2026');
+  const [name, setName] = useState('');
+  const [workspaceName, setWorkspaceName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -170,11 +170,24 @@ function AuthScreen({
 
   function submit(event?: FormEvent) {
     if (event) event.preventDefault();
-    const cleanEmail = email.trim() || 'lead@kairon.ai';
-    const cleanPassword = password.trim() || 'kairon2026';
-    const cleanName = name.trim() || getStoredCustomUsername() || parseNameFromEmail(cleanEmail);
-    if (cleanName) setStoredCustomUsername(cleanName);
-    void onAuth(mode, cleanName, cleanEmail, cleanPassword, workspaceName.trim() || 'Kairon HQ');
+    const cleanEmail = email.trim();
+    const cleanPassword = password.trim();
+    const cleanName = name.trim();
+    if (!cleanEmail) {
+      showToast('Please enter your work email to continue', 'error');
+      return;
+    }
+    if (!cleanPassword) {
+      showToast('Please enter your password', 'error');
+      return;
+    }
+    if (mode === 'signup' && !cleanName) {
+      showToast('Please enter your full name', 'error');
+      return;
+    }
+    const resolvedName = cleanName || parseNameFromEmail(cleanEmail);
+    if (resolvedName) setStoredCustomUsername(resolvedName);
+    void onAuth(mode, resolvedName, cleanEmail, cleanPassword, workspaceName.trim() || undefined);
   }
 
   function continueWithGoogle() {
@@ -378,9 +391,21 @@ function AuthScreen({
                 <button
                   type="button"
                   className="cockpit-primary-pill"
-                  onClick={() => submit()}
+                  onClick={() => {
+                    if (!email.trim() || !password.trim()) {
+                      const emailInput = document.querySelector<HTMLInputElement>('input[type="email"]');
+                      if (emailInput) {
+                        emailInput.focus();
+                        showToast('Please enter your email and password to sign in', 'info');
+                      } else {
+                        submit();
+                      }
+                    } else {
+                      submit();
+                    }
+                  }}
                   disabled={loading}
-                  title="Authenticate workspace immediately"
+                  title="Sign in with your workspace credentials"
                 >
                   <span>{loading ? 'Authenticating...' : 'Sign in to workspace'}</span>
                   <ArrowRight size={14} className="btn-down-arrow" />
@@ -459,7 +484,7 @@ function AuthScreen({
                             required
                             value={name}
                             onChange={e => setName(e.target.value)}
-                            placeholder="e.g. Alex Vance"
+                            placeholder="Your full name"
                             autoComplete="name"
                           />
                           <UserRound size={13} className="field-icon" />
@@ -476,7 +501,7 @@ function AuthScreen({
                           <input
                             value={workspaceName}
                             onChange={e => setWorkspaceName(e.target.value)}
-                            placeholder="e.g. Acme Corp or Northstar"
+                            placeholder="Workspace / Company name"
                           />
                           <Layers size={13} className="field-icon" />
                         </div>
@@ -3138,10 +3163,10 @@ function KaironAppInner() {
     setLoading(true);
     setAuthError(null);
     try {
-      const cleanEmail = email.trim() || 'lead@kairon.ai';
-      const cleanName = name.trim() || getStoredCustomUsername() || parseNameFromEmail(cleanEmail);
-      const cleanPass = password.trim() || 'kairon2026';
-      const cleanWorkspace = workspaceName?.trim() || getStoredWorkspaceName() || 'Kairon HQ';
+      const cleanEmail = email.trim();
+      const cleanName = name.trim() || parseNameFromEmail(cleanEmail);
+      const cleanPass = password.trim();
+      const cleanWorkspace = workspaceName?.trim() || 'My Workspace';
 
       if (cleanWorkspace) setStoredWorkspaceName(cleanWorkspace);
       if (cleanName) setStoredCustomUsername(cleanName);
@@ -3157,9 +3182,9 @@ function KaironAppInner() {
       showToast(`Welcome back, ${userIdent.name}`, 'success');
     } catch (authErr) {
       console.warn('Authentication fallback activated:', authErr);
-      const cleanEmail = email.trim() || 'lead@kairon.ai';
-      const cleanName = name.trim() || getStoredCustomUsername() || parseNameFromEmail(cleanEmail);
-      const cleanWorkspace = workspaceName?.trim() || getStoredWorkspaceName() || 'Kairon HQ';
+      const cleanEmail = email.trim();
+      const cleanName = name.trim() || parseNameFromEmail(cleanEmail);
+      const cleanWorkspace = workspaceName?.trim() || 'My Workspace';
       const userIdent = makeUserIdentity(cleanName, cleanEmail, cleanWorkspace);
       signInDemo(userIdent.name, userIdent.email);
       setCurrentUser(userIdent);
