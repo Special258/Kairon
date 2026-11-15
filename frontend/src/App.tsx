@@ -1480,7 +1480,10 @@ function Overview({
   workspaceAccounts,
   onOpenTour,
   onOpenAI,
-  onOpenCmdPalette
+  onOpenCmdPalette,
+  onOpenScorer,
+  onOpenWhatIf,
+  onStartReview
 }: {
   setPage: (page: Page) => void;
   currentUser: UserIdentity;
@@ -1488,8 +1491,13 @@ function Overview({
   onOpenTour: () => void;
   onOpenAI: () => void;
   onOpenCmdPalette?: () => void;
+  onOpenScorer?: (acc?: ScoredAccountRecord) => void;
+  onOpenWhatIf?: (acc?: ScoredAccountRecord) => void;
+  onStartReview?: (acc: { id: string; name: string; reason: string; risk: any; mrr: number }) => void;
 }) {
   const [viewMode, setViewMode] = useState<'workspace' | 'benchmark'>('workspace');
+  const [timeframe, setTimeframe] = useState<'12m' | '6m' | '30d'>('12m');
+  const [timeframeOpen, setTimeframeOpen] = useState(false);
   const bars = [45, 59, 48, 67, 62, 74, 66, 80, 73, 88, 81, 94];
   const [locInfo, setLocInfo] = useState(() => getUserLocationAndTime());
   const { greeting, periodLabel } = getAppropriateGreeting(currentUser.name);
@@ -1594,6 +1602,34 @@ function Overview({
       }
     ];
   }, [workspaceAccounts]);
+
+  const chartData = useMemo(() => {
+    if (timeframe === '30d') {
+      return {
+        label: 'Last 30 days',
+        healthyPath: 'M0,95 C120,80 240,75 360,55 S540,40 720,22',
+        healthyArea: 'M0,95 C120,80 240,75 360,55 S540,40 720,22 L720,220 L0,220Z',
+        atRiskPath: 'M0,150 C120,142 240,135 360,122 S540,115 720,92',
+        xLabels: ['Week 1', 'Week 2', 'Week 3', 'Week 4']
+      };
+    }
+    if (timeframe === '6m') {
+      return {
+        label: 'Last 6 months',
+        healthyPath: 'M0,110 C80,95 140,82 240,88 S380,68 480,55 S600,42 720,24',
+        healthyArea: 'M0,110 C80,95 140,82 240,88 S380,68 480,55 S600,42 720,24 L720,220 L0,220Z',
+        atRiskPath: 'M0,165 C80,160 140,145 240,150 S380,135 480,128 S600,120 720,98',
+        xLabels: ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep']
+      };
+    }
+    return {
+      label: 'Last 12 months',
+      healthyPath: 'M0,150 C50,135 65,160 110,127 S170,100 215,116 S275,88 320,102 S370,86 420,92 S470,70 520,77 S570,48 610,61 S680,36 720,28',
+      healthyArea: 'M0,150 C50,135 65,160 110,127 S170,100 215,116 S275,88 320,102 S370,86 420,92 S470,70 520,77 S570,48 610,61 S680,36 720,28 L720,220 L0,220Z',
+      atRiskPath: 'M0,189 C52,178 74,184 110,176 S170,187 215,167 S275,174 320,158 S380,171 420,146 S475,158 520,138 S575,142 610,126 S680,138 720,110',
+      xLabels: ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep']
+    };
+  }, [timeframe]);
 
   return (
     <div className="page-content overview-page">
@@ -1728,20 +1764,93 @@ function Overview({
               </div>
               <div className="focus-card-footer">
                 <button 
+                  type="button"
                   className="secondary-button compact-btn"
-                  onClick={() => setPage('scorer')}
+                  onClick={() => {
+                    const targetAcc: ScoredAccountRecord = item.rawAccount || {
+                      id: item.id,
+                      customer_id: item.id,
+                      company_name: item.name,
+                      monthly_charges: item.mrr,
+                      churn_probability: item.churnProb,
+                      risk_tier: item.riskTier,
+                      risk_color: item.riskTier === 'Critical' ? '#ef4444' : item.riskTier === 'High' ? '#f97316' : '#fbbf24',
+                      revenue_at_risk: Math.round(item.mrr * 6 * (item.churnProb / 100)),
+                      estimated_clv: Math.round(item.mrr * 24),
+                      profile: {
+                        customer_id: item.id,
+                        company_name: item.name,
+                        monthly_charges: item.mrr,
+                        tenure_months: 12,
+                        contract_type: item.churnProb > 60 ? 'Month-to-Month' : 'One-Year',
+                        payment_method: 'Credit Card',
+                        support_tickets_90d: item.churnProb > 60 ? 5 : 2,
+                        feature_adoption_rate: item.churnProb > 60 ? 35 : 65,
+                        late_payments_count: 0,
+                        nps_score: item.churnProb > 60 ? 4 : 8,
+                        has_tech_support: item.churnProb <= 60,
+                        usage_trend_pct: item.churnProb > 60 ? -25 : 5
+                      },
+                      created_at: new Date().toISOString()
+                    };
+                    if (onOpenScorer) onOpenScorer(targetAcc);
+                    else setPage('scorer');
+                  }}
                 >
                   <Gauge size={13} /> Open Scorer
                 </button>
                 <button 
+                  type="button"
                   className="secondary-button compact-btn"
-                  onClick={() => setPage('whatif')}
+                  onClick={() => {
+                    const targetAcc: ScoredAccountRecord = item.rawAccount || {
+                      id: item.id,
+                      customer_id: item.id,
+                      company_name: item.name,
+                      monthly_charges: item.mrr,
+                      churn_probability: item.churnProb,
+                      risk_tier: item.riskTier,
+                      risk_color: item.riskTier === 'Critical' ? '#ef4444' : item.riskTier === 'High' ? '#f97316' : '#fbbf24',
+                      revenue_at_risk: Math.round(item.mrr * 6 * (item.churnProb / 100)),
+                      estimated_clv: Math.round(item.mrr * 24),
+                      profile: {
+                        customer_id: item.id,
+                        company_name: item.name,
+                        monthly_charges: item.mrr,
+                        tenure_months: 12,
+                        contract_type: item.churnProb > 60 ? 'Month-to-Month' : 'One-Year',
+                        payment_method: 'Credit Card',
+                        support_tickets_90d: item.churnProb > 60 ? 5 : 2,
+                        feature_adoption_rate: item.churnProb > 60 ? 35 : 65,
+                        late_payments_count: 0,
+                        nps_score: item.churnProb > 60 ? 4 : 8,
+                        has_tech_support: item.churnProb <= 60,
+                        usage_trend_pct: item.churnProb > 60 ? -25 : 5
+                      },
+                      created_at: new Date().toISOString()
+                    };
+                    if (onOpenWhatIf) onOpenWhatIf(targetAcc);
+                    else setPage('whatif');
+                  }}
                 >
                   <SlidersHorizontal size={13} /> Run What-If
                 </button>
                 <button 
+                  type="button"
                   className="primary-button compact-btn"
-                  onClick={() => setPage('reviews')}
+                  onClick={() => {
+                    if (onStartReview) {
+                      onStartReview({
+                        id: item.id,
+                        name: item.name,
+                        reason: item.reason,
+                        risk: item.riskTier,
+                        mrr: item.mrr
+                      });
+                    } else {
+                      setPage('reviews');
+                    }
+                  }}
                 >
                   <MessageSquare size={13} /> Start Review
                 </button>
@@ -1758,7 +1867,56 @@ function Overview({
               <span className="eyebrow">Portfolio health</span>
               <h3>Customer health movement</h3>
             </div>
-            <button className="select-button">Last 12 months <ChevronDown size={14} /></button>
+            <div style={{ position: 'relative' }}>
+              <button 
+                type="button"
+                className="select-button" 
+                onClick={() => setTimeframeOpen(!timeframeOpen)}
+              >
+                {chartData.label} <ChevronDown size={14} />
+              </button>
+              {timeframeOpen && (
+                <div 
+                  className="timeframe-dropdown" 
+                  style={{
+                    position: 'absolute',
+                    right: 0,
+                    top: '100%',
+                    marginTop: '6px',
+                    background: 'var(--paper)',
+                    border: '1px solid var(--line-strong)',
+                    borderRadius: '8px',
+                    boxShadow: 'var(--shadow)',
+                    zIndex: 25,
+                    minWidth: '150px',
+                    overflow: 'hidden'
+                  }}
+                >
+                  {(['12m', '6m', '30d'] as const).map(tf => (
+                    <button
+                      key={tf}
+                      type="button"
+                      style={{
+                        display: 'block',
+                        width: '100%',
+                        textAlign: 'left',
+                        padding: '9px 14px',
+                        background: timeframe === tf ? 'rgba(192, 132, 252, 0.14)' : 'transparent',
+                        color: timeframe === tf ? '#c084fc' : 'var(--ink)',
+                        fontSize: '12px',
+                        fontWeight: timeframe === tf ? 600 : 400
+                      }}
+                      onClick={() => {
+                        setTimeframe(tf);
+                        setTimeframeOpen(false);
+                      }}
+                    >
+                      {tf === '12m' ? 'Last 12 months' : tf === '6m' ? 'Last 6 months' : 'Last 30 days'}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
           <div className="chart-legend">
             <span><i className="legend-dot teal" /> Healthy</span>
@@ -1777,12 +1935,14 @@ function Overview({
                     <stop offset="1" stopColor="#9B7BD1" stopOpacity="0" />
                   </linearGradient>
                 </defs>
-                <path d="M0,150 C50,135 65,160 110,127 S170,100 215,116 S275,88 320,102 S370,86 420,92 S470,70 520,77 S570,48 610,61 S680,36 720,28 L720,220 L0,220Z" fill="url(#healthFill)" />
-                <path d="M0,150 C50,135 65,160 110,127 S170,100 215,116 S275,88 320,102 S370,86 420,92 S470,70 520,77 S570,48 610,61 S680,36 720,28" fill="none" stroke="#9B7BD1" strokeWidth="3" strokeLinecap="round" />
-                <path d="M0,189 C52,178 74,184 110,176 S170,187 215,167 S275,174 320,158 S380,171 420,146 S475,158 520,138 S575,142 610,126 S680,138 720,110" fill="none" stroke="#E4572E" strokeWidth="2" strokeDasharray="5 6" strokeLinecap="round" />
+                <path d={chartData.healthyArea} fill="url(#healthFill)" />
+                <path d={chartData.healthyPath} fill="none" stroke="#9B7BD1" strokeWidth="3" strokeLinecap="round" />
+                <path d={chartData.atRiskPath} fill="none" stroke="#E4572E" strokeWidth="2" strokeDasharray="5 6" strokeLinecap="round" />
               </svg>
               <div className="chart-x">
-                <span>Oct</span><span>Nov</span><span>Dec</span><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span>
+                {chartData.xLabels.map((lbl, idx) => (
+                  <span key={idx}>{lbl}</span>
+                ))}
               </div>
             </div>
           </div>
@@ -3929,7 +4089,11 @@ function KaironAppInner() {
     setPage('scorer');
   }
 
-  function handleOpenWhatIfForAccount(acc: ScoredAccountRecord) {
+  function handleOpenWhatIfForAccount(acc?: ScoredAccountRecord) {
+    if (!acc) {
+      setPage('whatif');
+      return;
+    }
     const custProfile: CustomerProfile = acc.profile ? { ...acc.profile } : {
       customer_id: acc.customer_id,
       company_name: acc.company_name,
@@ -3947,6 +4111,24 @@ function KaironAppInner() {
     setProfile(custProfile);
     setWhatIfSimulated({ ...custProfile });
     setPage('whatif');
+  }
+
+  function handleStartReviewForAccount(acc: { id: string; name: string; reason: string; risk: any; mrr: number }) {
+    const updated = saveReviewAccount({
+      id: acc.id,
+      name: acc.name,
+      reason: acc.reason,
+      risk: acc.risk,
+      owner: currentUser.name,
+      time: 'Just now',
+      mrr: acc.mrr,
+      riskScore: acc.risk === 'Critical' ? 88.4 : acc.risk === 'High' ? 73.1 : 45.0,
+      suggestion: 'Initiate targeted retention playbook and monitor weekly adoption metrics',
+      isUserAdded: true
+    });
+    setReviewAccounts(updated);
+    setPage('reviews');
+    showToast(`Added ${acc.name} to Retention Reviews queue`, 'success');
   }
 
   // Only auto-score if company_name is populated by user or sample
@@ -3974,7 +4156,19 @@ function KaironAppInner() {
     );
   }
 
-  const content = page === 'overview' ? <Overview setPage={setPage} currentUser={currentUser} workspaceAccounts={workspaceAccounts} onOpenTour={() => setTourOpen(true)} onOpenAI={() => setAiDrawerOpen(true)} onOpenCmdPalette={() => setCmdPaletteOpen(true)} />
+  const content = page === 'overview' ? (
+    <Overview
+      setPage={setPage}
+      currentUser={currentUser}
+      workspaceAccounts={workspaceAccounts}
+      onOpenTour={() => setTourOpen(true)}
+      onOpenAI={() => setAiDrawerOpen(true)}
+      onOpenCmdPalette={() => setCmdPaletteOpen(true)}
+      onOpenScorer={handleOpenScorerForAccount}
+      onOpenWhatIf={handleOpenWhatIfForAccount}
+      onStartReview={handleStartReviewForAccount}
+    />
+  )
     : page === 'scorer' ? <Scorer profile={profile} setProfile={setProfile} prediction={prediction} loading={loading} error={error} onScore={score} onSaveToReviews={handleSaveToReviews} onSimulateInWhatIf={handleSimulateInWhatIf} />
       : page === 'whatif' ? <WhatIf baseline={profile} initialSimulated={whatIfSimulated || undefined} workspaceAccounts={workspaceAccounts} onSelectBaseline={setProfile} />
         : page === 'customers' ? <Customers batch={batch} setBatch={setBatch} workspaceAccounts={workspaceAccounts} onOpenScorer={handleOpenScorerForAccount} onOpenWhatIf={handleOpenWhatIfForAccount} onRefreshWorkspace={() => setWorkspaceAccounts(loadWorkspaceAccounts())} />
