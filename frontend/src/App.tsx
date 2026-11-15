@@ -1390,7 +1390,7 @@ function Topbar({
         <div className="telemetry-pill" title="Live System Health">
           <span className="radar-ping-wrap"><i className="radar-ping-dot" /></span>
           <span className="telemetry-label">Status:</span>
-          <b className="telemetry-val" style={{ color: '#10b981' }}>Operational</b>
+          <b className="telemetry-val" style={{ color: '#c084fc' }}>Operational</b>
           <span className="telemetry-divider">/</span>
           <span className="telemetry-label">ROC-AUC:</span>
           <b className="telemetry-val">0.984</b>
@@ -1584,17 +1584,17 @@ function Overview({
 
       {/* ── Quick Action Shortcuts (Clear & Working) ── */}
       <div className="quick-action-bar">
-        <span className="quick-action-label"><Sparkles size={14} color="#10b981" /> Quick Actions:</span>
+        <span className="quick-action-label"><Sparkles size={14} color="#c084fc" /> Quick Actions:</span>
         <button type="button" className="quick-action-btn" onClick={() => setPage('scorer')}>
-          <Gauge size={14} color="#10b981" />
+          <Gauge size={14} color="#c084fc" />
           <span>Score Account</span>
         </button>
         <button type="button" className="quick-action-btn" onClick={() => setPage('whatif')}>
-          <SlidersHorizontal size={14} color="#10b981" />
+          <SlidersHorizontal size={14} color="#c084fc" />
           <span>What-If Sandbox</span>
         </button>
         <button type="button" className="quick-action-btn" onClick={() => setPage('customers')}>
-          <UploadCloud size={14} color="#10b981" />
+          <UploadCloud size={14} color="#c084fc" />
           <span>Cohorts &amp; Upload</span>
         </button>
         <button type="button" className="quick-action-btn" onClick={onOpenAI}>
@@ -1617,7 +1617,7 @@ function Overview({
           value={hasAccounts && totalProtected > 0 ? formatMoney(totalProtected) : "$1,840,000"}
           delta="+12.8% live"
           icon={ShieldCheck}
-          accent="#10b981"
+          accent="#c084fc"
         />
         <MetricCard
           label="Revenue At Risk"
@@ -1632,7 +1632,7 @@ function Overview({
           value={hasAccounts ? workspaceAccounts.length.toLocaleString() : "24 accounts"}
           delta="Real-time telemetry"
           icon={Users}
-          accent="#34d399"
+          accent="#dfceb7"
         />
         <MetricCard
           label="Retention Health"
@@ -1648,7 +1648,7 @@ function Overview({
         <div className="panel-heading">
           <div>
             <div className="focus-header-row">
-              <span className="eyebrow" style={{ color: '#10b981' }}>
+              <span className="eyebrow" style={{ color: '#c084fc' }}>
                 <Zap size={13} /> Immediate Priority Queue
               </span>
             </div>
@@ -1906,7 +1906,7 @@ function Scorer({
 
       <div className="scorer-toolbar">
         <div className="scorer-toolbar-info">
-          <Sparkles size={16} color="var(--teal)" />
+          <Sparkles size={16} color="#c084fc" />
           <span><b>Custom Account Evaluation:</b> Input customer parameters or calibrate metrics below to run real-time inference.</span>
         </div>
         <div className="scorer-toolbar-actions">
@@ -2423,9 +2423,9 @@ function ModelDiagnostics({
         totalEvaluated > 0 ? (
           <>
             <div className="metric-grid model-metrics">
-              <MetricCard label="Evaluated Accounts" value={totalEvaluated.toLocaleString()} delta="Uploaded cohort" icon={Users} accent="#238b67" />
+              <MetricCard label="Evaluated Accounts" value={totalEvaluated.toLocaleString()} delta="Uploaded cohort" icon={Users} accent="#c084fc" />
               <MetricCard label="High / Critical Risk" value={(highRiskCount + criticalRiskCount).toString()} delta={`${totalEvaluated > 0 ? (((highRiskCount + criticalRiskCount) / totalEvaluated) * 100).toFixed(1) : 0}% of cohort`} positive={false} icon={AlertTriangle} accent="#c75252" />
-              <MetricCard label="Healthy Accounts" value={lowRiskCount.toString()} delta={`${totalEvaluated > 0 ? ((lowRiskCount / totalEvaluated) * 100).toFixed(1) : 0}% safe`} positive={true} icon={ShieldCheck} accent="#238b67" />
+              <MetricCard label="Healthy Accounts" value={lowRiskCount.toString()} delta={`${totalEvaluated > 0 ? ((lowRiskCount / totalEvaluated) * 100).toFixed(1) : 0}% safe`} positive={true} icon={ShieldCheck} accent="#dfceb7" />
               <MetricCard label="Revenue at Risk" value={formatMoney(revenueAtRisk)} delta="Identified exposure" positive={false} icon={DollarSign} accent="#d76d3c" />
             </div>
 
@@ -2524,9 +2524,9 @@ function ModelDiagnostics({
             </p>
           </div>
           <div className="metric-grid model-metrics">
-            <MetricCard label="ROC-AUC" value={metrics.roc_auc.toFixed(3)} delta="holdout" icon={Target} accent="#238b67" />
-            <MetricCard label="Accuracy" value={`${(metrics.accuracy * 100).toFixed(1)}%`} delta="holdout" icon={Check} accent="#7b69ad" />
-            <MetricCard label="Recall" value={`${(metrics.recall * 100).toFixed(1)}%`} delta="at-risk capture" icon={TrendingUp} accent="#c78b1a" />
+            <MetricCard label="ROC-AUC" value={metrics.roc_auc.toFixed(3)} delta="holdout" icon={Target} accent="#c084fc" />
+            <MetricCard label="Accuracy" value={`${(metrics.accuracy * 100).toFixed(1)}%`} delta="holdout" icon={Check} accent="#dfceb7" />
+            <MetricCard label="Recall" value={`${(metrics.recall * 100).toFixed(1)}%`} delta="at-risk capture" icon={TrendingUp} accent="#c084fc" />
             <MetricCard label="Test samples" value={metrics.test_samples.toLocaleString()} delta="20% holdout" icon={Users} accent="#d76d3c" />
           </div>
           <div className="diagnostics-grid">
@@ -2795,9 +2795,9 @@ function Customers({
       ) : (
         <>
           <div className="cohort-summary">
-            <MetricCard label="Accounts scored" value={batch.total_records.toLocaleString()} delta="Cohort Batch" icon={Users} accent="#7b69ad" />
-            <MetricCard label="High-risk accounts" value={batch.high_risk_count.toString()} delta={`${((batch.high_risk_count / batch.total_records) * 100).toFixed(1)}%`} positive={false} icon={Zap} accent="#c75252" />
-            <MetricCard label="Avg. churn risk" value={`${batch.avg_churn_probability.toFixed(1)}%`} delta="Mean probability" positive={false} icon={TrendingDown} accent="#c78b1a" />
+            <MetricCard label="Accounts scored" value={batch.total_records.toLocaleString()} delta="Cohort Batch" icon={Users} accent="#c084fc" />
+            <MetricCard label="High-risk accounts" value={batch.high_risk_count.toString()} delta={`${batch.total_records > 0 ? ((batch.high_risk_count / batch.total_records) * 100).toFixed(1) : '0'}%`} positive={false} icon={Zap} accent="#c75252" />
+            <MetricCard label="Avg. churn risk" value={`${batch.avg_churn_probability.toFixed(1)}%`} delta="Mean probability" positive={false} icon={TrendingDown} accent="#dfceb7" />
             <MetricCard label="Revenue exposed" value={formatMoney(batch.total_revenue_at_risk)} delta="Identified MRR" positive={false} icon={BarChart3} accent="#d76d3c" />
           </div>
           <section className="panel table-panel">
