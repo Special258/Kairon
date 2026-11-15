@@ -940,176 +940,92 @@ function Overview({
 
   return (
     <div className="page-content overview-page">
-      {/* ── 1. Dashboard Editorial Hero Command Cockpit ── */}
-      <section className="dashboard-hero-cockpit">
-        {/* Generative Flowing Spline Art in Hero (Forest Green + Sand Beige + subtle Purple) */}
-        <div className="cockpit-hero-wave-art" aria-hidden="true">
-          <svg viewBox="0 0 1200 400" fill="none" preserveAspectRatio="none" className="ambient-hero-wave-svg">
-            <defs>
-              <linearGradient id="heroSpline1" x1="0%" y1="100%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#0d241c" stopOpacity="0.8" />
-                <stop offset="40%" stopColor="#10b981" stopOpacity="0.75" />
-                <stop offset="85%" stopColor="#34d399" stopOpacity="0.85" />
-                <stop offset="100%" stopColor="#a855f7" stopOpacity="0.6" />
-              </linearGradient>
-              <linearGradient id="heroSplineSand" x1="10%" y1="90%" x2="90%" y2="10%">
-                <stop offset="0%" stopColor="#e3d8c8" stopOpacity="0.3" />
-                <stop offset="60%" stopColor="#10b981" stopOpacity="0.35" />
-                <stop offset="100%" stopColor="#c084fc" stopOpacity="0.4" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M -50 380 C 200 360, 280 240, 480 200 C 680 160, 780 240, 980 130 C 1100 60, 1200 40, 1300 20"
-              stroke="url(#heroSpline1)"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-              className="live-flowing-spline-1"
-            />
-            <path
-              d="M -30 390 C 230 370, 300 260, 510 220 C 710 180, 810 260, 1010 150 C 1130 80, 1230 60, 1330 40"
-              stroke="url(#heroSplineSand)"
-              strokeWidth="2"
-              strokeDasharray="6 10"
-              className="live-flowing-spline-dashed"
-            />
-            <circle cx="480" cy="200" r="14" stroke="rgba(16, 185, 129, 0.35)" strokeWidth="1.5" className="radar-ping-ring" />
-            <circle cx="480" cy="200" r="5" fill="#10b981" className="node-center-dot" />
-            <circle cx="980" cy="130" r="12" stroke="rgba(168, 85, 247, 0.4)" strokeWidth="1" className="radar-ping-ring" />
-            <circle cx="980" cy="130" r="4.5" fill="#a855f7" className="node-center-dot" />
-          </svg>
-          <div className="blueprint-grid-mesh" />
-        </div>
-
-        {/* Left Side: Greeting & Portfolio Status */}
-        <div className="hero-narrative-col">
-          <div className="hero-micro-meta">
-            <span className="hero-kicker-tag">KAIRON / SENTINEL · CONTINUOUS INTELLIGENCE</span>
-            <span className="hero-status-pill">
-              <span className="status-kicker-dot" /> 11 Telemetry Vectors Active
+      <div className="page-intro">
+        <div>
+          <div className="auth-session-eyebrow-row">
+            <span className="eyebrow">{currentUser.workspaceName} • Intelligence Dashboard</span>
+            <span className="auth-location-badge" title={`Real-time authenticated from ${locInfo.city} (${locInfo.timezoneLong})`}>
+              <span className="radar-ping-dot" />
+              <ShieldCheck size={12} className="auth-shield-icon" />
+              <span className="auth-loc-city">{locInfo.city}</span>
+              <span className="auth-loc-sep">•</span>
+              <span className="auth-loc-tz">{locInfo.timezoneShort}</span>
+              <span className="auth-loc-sep">•</span>
+              <span className="auth-loc-time">{locInfo.localTimeString}</span>
+              <span className="auth-period-tag">{periodLabel}</span>
             </span>
           </div>
-
-          <h2 className="hero-greeting-title">
-            {greeting}
-          </h2>
-
-          <div className="hero-stat-callout">
-            <strong>${isBenchmark ? '1,428,000' : (hasAccounts ? totalProtected.toLocaleString() : '1,428,000')} Protected ARR</strong>
-            <span className="hero-stat-sep">•</span>
-            <span>{isBenchmark ? '94.8%' : (hasAccounts ? `${avgHealthScore}%` : '94.8%')} Portfolio Retention</span>
-          </div>
-
-          <p className="hero-subtitle-desc">
-            {authTagline}
-          </p>
-
-          <div className="hero-action-buttons">
-            <button className="hero-primary-btn" onClick={() => setPage('scorer')}>
-              <Plus size={15} /> Score an account
-            </button>
-            <button className="hero-secondary-btn" onClick={() => setPage('customers')}>
-              <UploadCloud size={14} /> Upload Cohort CSV
-            </button>
-            <button className="hero-ghost-btn" onClick={onOpenAI}>
-              <Sparkles size={13} className="hero-sparkle" /> AI Strategy Assistant
-            </button>
-            {onOpenCmdPalette && (
-              <button className="hero-cmd-btn" onClick={onOpenCmdPalette}>
-                <Search size={13} />
-                <span>Command Menu</span>
-                <kbd className="cmd-pill">⌘K</kbd>
-              </button>
-            )}
-          </div>
+          <h2>{greeting} <span>*</span></h2>
+          <p className="auth-dynamic-tagline">{authTagline}</p>
         </div>
-
-        {/* Right Side: Live Sentinel Telemetry Glass Card */}
-        <div className="hero-telemetry-col">
-          <div className="hero-glass-telemetry-card">
-            <div className="telemetry-card-header">
-              <span className="telemetry-badge"><span className="pulse-tiny-dot" /> LIVE SENTINEL</span>
-              <span className="telemetry-sla">99.98% SLA</span>
-            </div>
-
-            <div className="telemetry-hero-metric">
-              <span className="telemetry-score-val">{isBenchmark ? '94.8%' : (hasAccounts ? `${avgHealthScore}%` : '94.8%')}</span>
-              <div className="telemetry-score-meta">
-                <strong>PORTFOLIO HEALTH</strong>
-                <span className="telemetry-trend-up"><TrendingUp size={11} /> +18.4% ARR Growth</span>
-              </div>
-            </div>
-
-            {/* Live ECG Waveform */}
-            <div className="telemetry-mini-ecg">
-              <svg viewBox="0 0 200 30" fill="none" className="ecg-svg">
-                <path d="M 0 18 Q 40 18 60 18 L 75 4 L 90 28 L 105 10 L 120 18 L 200 18" stroke="#10b981" strokeWidth="1.8" fill="none" className="live-rail-ecg" />
-                <circle cx="105" cy="10" r="3" fill="#a855f7" />
-              </svg>
-            </div>
-
-            <div className="telemetry-chips-grid">
-              <div className="telemetry-mini-chip">
-                <span className="chip-key">Exposed Churn</span>
-                <strong className="chip-value" style={{ color: '#e05328' }}>${isBenchmark ? '68,400' : (hasAccounts ? totalAtRisk.toLocaleString() : '$68,400')}</strong>
-              </div>
-              <div className="telemetry-mini-chip">
-                <span className="chip-key">Monitored</span>
-                <strong className="chip-value">{isBenchmark ? '2,481 accounts' : `${workspaceAccounts.length} accounts`}</strong>
-              </div>
-              <div className="telemetry-mini-chip">
-                <span className="chip-key">Model Latency</span>
-                <strong className="chip-value" style={{ color: '#10b981' }}>&lt; 14ms</strong>
-              </div>
-              <div className="telemetry-mini-chip">
-                <span className="chip-key">ROC-AUC</span>
-                <strong className="chip-value">98.4%</strong>
-              </div>
-            </div>
-
-            <div className="telemetry-card-footer">
-              <ShieldCheck size={11} color="#10b981" />
-              <span>AES-256 Web Crypto • Renewal window in 22 days</span>
-            </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <div className="portfolio-view-switch">
+            <button
+              type="button"
+              className={!isBenchmark ? 'active' : ''}
+              onClick={() => setViewMode('workspace')}
+            >
+              My Workspace ({workspaceAccounts.length})
+            </button>
+            <button
+              type="button"
+              className={isBenchmark ? 'active' : ''}
+              onClick={() => setViewMode('benchmark')}
+            >
+              Sample Benchmark Data
+            </button>
           </div>
-        </div>
-      </section>
-
-      {/* ── 2. View Switcher Bar ── */}
-      <div className="overview-switcher-bar">
-        <div className="portfolio-view-switch">
-          <button
-            type="button"
-            className={!isBenchmark ? 'active' : ''}
-            onClick={() => setViewMode('workspace')}
-          >
-            My Workspace ({workspaceAccounts.length} accounts)
-          </button>
-          <button
-            type="button"
-            className={isBenchmark ? 'active' : ''}
-            onClick={() => setViewMode('benchmark')}
-          >
-            Sample Benchmark Data (2,481 accounts)
+          <button className="primary-button" onClick={() => setPage('scorer')}>
+            <Plus size={17} /> Score an account
           </button>
         </div>
+      </div>
 
-        {isBenchmark && (
-          <div className="benchmark-preview-badge">
-            <Eye size={14} />
-            <span>Viewing <b>SaaS Benchmark Reference Dataset</b> (2,481 Accounts)</span>
-            <button className="text-link-sand" onClick={() => setViewMode('workspace')}>
-              Return to My Workspace
-            </button>
-          </div>
+      <div className="quick-action-bar">
+        <span className="quick-action-label"><Sparkles size={14} color="var(--primary)" /> Studio Shortcuts:</span>
+        <button type="button" className="quick-action-btn" onClick={() => setPage('scorer')}>
+          <Gauge size={14} color="var(--primary)" />
+          <span>Score Account</span>
+        </button>
+        <button type="button" className="quick-action-btn" onClick={() => setPage('customers')}>
+          <UploadCloud size={14} color="var(--primary)" />
+          <span>Upload Cohort</span>
+        </button>
+        <button type="button" className="quick-action-btn" onClick={() => setPage('whatif')}>
+          <SlidersHorizontal size={14} color="var(--secondary)" />
+          <span>What-If Simulation</span>
+        </button>
+        <button type="button" className="quick-action-btn" onClick={onOpenAI}>
+          <Sparkles size={14} color="var(--primary)" />
+          <span>AI Strategy Assistant</span>
+        </button>
+        {onOpenCmdPalette && (
+          <button type="button" className="quick-action-btn tech-cmd-hint-btn" onClick={onOpenCmdPalette}>
+            <Search size={13} />
+            <span>Command Menu</span>
+            <kbd className="cmd-pill">⌘K</kbd>
+          </button>
         )}
       </div>
 
-      {/* ── 3. Today's Focus Queue: Urgent Action Accounts ── */}
+      {isBenchmark && (
+        <div className="benchmark-preview-bar">
+          <div>
+            <Eye size={16} />
+            <span>Viewing <b>SaaS Benchmark Reference Dataset</b> (2,481 Accounts).</span>
+          </div>
+          <button className="secondary-button compact-btn" onClick={() => setViewMode('workspace')}>
+            Return to My Workspace ({workspaceAccounts.length} accounts)
+          </button>
+        </div>
+      )}
+
+      {/* 2026 Hero: Today's Focus Queue (Answers: Which account should I act on today, and why?) */}
       <section className="todays-focus-hero">
         <div className="panel-heading">
           <div>
             <div className="focus-header-row">
-              <span className="eyebrow" style={{ color: '#10b981' }}>
+              <span className="eyebrow" style={{ color: 'var(--primary)' }}>
                 <Zap size={13} /> The Opportune Moment • Today's Focus
               </span>
               <span className="focus-badge-pill">
@@ -1124,142 +1040,187 @@ function Overview({
             </p>
           </div>
           <div className="focus-top-actions">
-            <span className="focus-count-tag">{todaysFocusAccounts.length} accounts flagged</span>
-            <button className="text-button" onClick={() => setPage('reviews')}>
-              Review queue <ArrowRight size={13} />
-            </button>
+            <span className="focus-count-tag">{todaysFocusAccounts.length} Urgent Accounts</span>
           </div>
         </div>
 
-        <div className="focus-cards-grid">
-          {todaysFocusAccounts.map((account) => {
-            const riskClass = account.riskTier.toLowerCase();
-            return (
-              <div key={account.id} className={`focus-account-card risk-border-${riskClass}`}>
-                <div className="focus-card-top">
-                  <div className="focus-account-info">
-                    <span className="focus-acc-id">{account.id}</span>
-                    <h4 className="focus-acc-name">{account.name}</h4>
-                  </div>
-                  <span className={`risk-pill pill-${riskClass}`}>
-                    {account.riskTier} Risk
-                  </span>
-                </div>
-
-                <div className="focus-prob-row">
-                  <div className="prob-meter-label">
-                    <span>Churn Risk</span>
-                    <strong>{account.churnProb.toFixed(1)}%</strong>
-                  </div>
-                  <div className="prob-meter-track">
-                    <div
-                      className={`prob-meter-fill fill-${riskClass}`}
-                      style={{ width: `${Math.min(100, Math.max(8, account.churnProb))}%` }}
-                    />
+        <div className="todays-focus-grid">
+          {todaysFocusAccounts.map((item) => (
+            <div key={item.id} className={`focus-account-card tier-${item.riskTier.toLowerCase()}`}>
+              <div className="focus-card-top">
+                <div className="focus-account-info">
+                  <span className="focus-account-avatar">{item.name.slice(0, 1).toUpperCase()}</span>
+                  <div>
+                    <strong className="focus-account-name">{item.name}</strong>
+                    <small className="focus-account-id">{item.id} • {formatMoney(item.mrr)} MRR</small>
                   </div>
                 </div>
-
-                <div className="focus-mrr-callout">
-                  <span className="mrr-label">Contract Value:</span>
-                  <span className="mrr-value">${(account.mrr * 12).toLocaleString()} ARR</span>
-                  <span className="mrr-monthly">(${(account.mrr).toLocaleString()}/mo)</span>
-                </div>
-
-                <div className="focus-reason-box">
-                  <div className="reason-label"><AlertTriangle size={12} /> Key Risk Driver:</div>
-                  <p className="reason-text">{account.reason}</p>
-                </div>
-
-                <div className="focus-action-box">
-                  <div className="action-label"><Sparkles size={12} /> Recommended Action:</div>
-                  <p className="action-text">{account.nextStep}</p>
-                </div>
-
-                <div className="focus-card-actions">
-                  <button
-                    className="focus-playbook-btn"
-                    onClick={() => {
-                      showToast(`Automated retention playbook initiated for ${account.name}`, 'success');
-                    }}
-                  >
-                    <Zap size={13} /> Run Playbook
-                  </button>
-                  <button
-                    className="focus-review-btn"
-                    onClick={() => {
-                      setPage('reviews');
-                    }}
-                  >
-                    <HeartHandshake size={13} /> Review Notes
-                  </button>
+                <span className={`risk-badge ${item.riskTier.toLowerCase()}`}>
+                  {item.riskTier} ({item.churnProb.toFixed(0)}%)
+                </span>
+              </div>
+              <div className="focus-card-reason">
+                <small className="focus-label">Why at risk:</small>
+                <p>{item.reason}</p>
+              </div>
+              <div className="focus-card-action">
+                <small className="focus-label">Recommended next step:</small>
+                <div className="focus-step-box">
+                  <ArrowRight size={13} className="focus-step-arrow" />
+                  <span>{item.nextStep}</span>
                 </div>
               </div>
-            );
-          })}
+              <div className="focus-card-footer">
+                <button 
+                  className="secondary-button compact-btn"
+                  onClick={() => setPage('scorer')}
+                >
+                  <Gauge size={13} /> Open Scorer
+                </button>
+                <button 
+                  className="secondary-button compact-btn"
+                  onClick={() => setPage('whatif')}
+                >
+                  <SlidersHorizontal size={13} /> What-If
+                </button>
+                <button 
+                  className="primary-button compact-btn"
+                  onClick={() => setPage('reviews')}
+                >
+                  <MessageSquare size={13} /> Start Review
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* ── 4. Key Metrics Grid ── */}
+      {!hasAccounts && !isBenchmark && (
+        <div className="onboarding-guide-card">
+          <div className="onboarding-guide-top">
+            <div className="onboarding-guide-badge">
+              <Sparkles size={14} />
+              <span>Workspace Ready</span>
+            </div>
+            <span className="onboarding-ws-tag">{currentUser.workspaceName}</span>
+          </div>
+          <div className="onboarding-guide-body">
+            <h3>Welcome to your intelligence hub, {currentUser.name || 'Leader'}!</h3>
+            <p>Your workspace starts clean with 0 pre-baked accounts. For new workspaces, customer data is populated by your inputs. Follow the steps below to start monitoring retention:</p>
+            <div className="onboarding-steps-grid">
+              <div className="onboarding-step-box" onClick={() => setPage('scorer')}>
+                <div className="step-badge">Step 1</div>
+                <div className="step-icon-wrap"><Gauge size={20} /></div>
+                <b>Score your first account</b>
+                <span>Input revenue, tenure, contract, and usage signals to calculate live churn risk.</span>
+                <button className="primary-button compact-btn">Open Scorer <ArrowRight size={13} /></button>
+              </div>
+              <div className="onboarding-step-box" onClick={() => setPage('whatif')}>
+                <div className="step-badge">Step 2</div>
+                <div className="step-icon-wrap"><SlidersHorizontal size={20} /></div>
+                <b>Run What-If Sandbox</b>
+                <span>Simulate how contract upgrades or technical support engineers protect revenue.</span>
+                <button className="secondary-button compact-btn">Test Sandbox <ArrowRight size={13} /></button>
+              </div>
+              <div className="onboarding-step-box" onClick={onOpenAI}>
+                <div className="step-badge">Step 3</div>
+                <div className="step-icon-wrap"><Sparkles size={20} /></div>
+                <b>AI Resolution Copilot</b>
+                <span>Resolve real-world customer friction, champion loss, and executive rescue plans.</span>
+                <button className="secondary-button compact-btn">Launch Copilot <ArrowRight size={13} /></button>
+              </div>
+            </div>
+          </div>
+          <div className="onboarding-guide-footer">
+            <span>Want to preview how Kairon looks with a 2,500-account SaaS portfolio?</span>
+            <button className="text-link-btn" onClick={() => setViewMode('benchmark')}>
+              <Eye size={14} /> Preview Sample Benchmark Data
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="metric-grid">
-        <div className="metric-card">
-          <div className="metric-top">
-            <span>PROTECTED ARR</span>
-            <span className="metric-badge-good">+18.4% YoY</span>
-          </div>
-          <strong>${isBenchmark ? '1,428,000' : (hasAccounts ? totalProtected.toLocaleString() : '1,428,000')}</strong>
-          <div className="metric-bottom">
-            <span className="metric-subtext">Active contracted ARR shielded</span>
-          </div>
-        </div>
-
-        <div className="metric-card">
-          <div className="metric-top">
-            <span>PORTFOLIO HEALTH</span>
-            <span className="status-kicker-dot" />
-          </div>
-          <strong>{isBenchmark ? '94.8%' : (hasAccounts ? `${avgHealthScore}%` : '94.8%')}</strong>
-          <div className="metric-bottom">
-            <span className="metric-subtext">Weighted retention probability</span>
-          </div>
-        </div>
-
-        <div className="metric-card">
-          <div className="metric-top">
-            <span>REVENUE AT RISK</span>
-            <span className="metric-badge-warn">Action Needed</span>
-          </div>
-          <strong style={{ color: '#e05328' }}>${isBenchmark ? '68,400' : (hasAccounts ? totalAtRisk.toLocaleString() : '68,400')}</strong>
-          <div className="metric-bottom">
-            <span className="metric-subtext">High &amp; Critical tier exposure</span>
-          </div>
-        </div>
-
-        <div className="metric-card">
-          <div className="metric-top">
-            <span>INFERENCE ENGINE</span>
-            <span className="metric-badge-good">v1.0.0 Active</span>
-          </div>
-          <strong>98.4% <small style={{ fontSize: '14px', color: 'var(--muted)' }}>ROC-AUC</small></strong>
-          <div className="metric-bottom">
-            <span className="metric-subtext">&lt; 14ms Latency • Logistic Regression</span>
-          </div>
-        </div>
+        <MetricCard
+          label="Protected revenue"
+          value={isBenchmark ? "$1.84M" : (hasAccounts ? formatMoney(totalProtected) : "$0")}
+          delta={isBenchmark ? "12.8%" : (hasAccounts ? "+Live" : "0 active")}
+          icon={ShieldCheck}
+          accent="#9B7BD1"
+        />
+        <MetricCard
+          label="At-risk revenue"
+          value={isBenchmark ? "$284.6K" : (hasAccounts ? formatMoney(totalAtRisk) : "$0")}
+          delta={isBenchmark ? "8.4%" : (hasAccounts ? `${highCount + critCount} accounts` : "0 exposed")}
+          positive={isBenchmark ? false : (hasAccounts ? highCount === 0 : true)}
+          icon={TrendingDown}
+          accent="#E4572E"
+        />
+        <MetricCard
+          label="Accounts monitored"
+          value={isBenchmark ? "2,481" : workspaceAccounts.length.toLocaleString()}
+          delta={isBenchmark ? "6.2%" : (hasAccounts ? "workspace" : "none yet")}
+          icon={Users}
+          accent="#F4B13E"
+        />
+        <MetricCard
+          label="Avg. health score"
+          value={isBenchmark ? "78.4" : avgHealthScore}
+          delta={isBenchmark ? "4.1%" : (hasAccounts ? "live avg" : "awaiting signals")}
+          icon={HeartHandshake}
+          accent="#D98A7A"
+        />
       </div>
 
-      {/* ── 5. Lower Grid: Risk Distribution & Signal Momentum ── */}
-      <div className="dashboard-grid lower-grid">
+      <div className="dashboard-grid">
+        <section className="panel health-panel">
+          <div className="panel-heading">
+            <div>
+              <span className="eyebrow">Portfolio health</span>
+              <h3>Customer health movement</h3>
+            </div>
+            <button className="select-button">Last 12 months <ChevronDown size={14} /></button>
+          </div>
+          <div className="chart-legend">
+            <span><i className="legend-dot teal" /> Healthy</span>
+            <span><i className="legend-dot coral" /> At risk</span>
+          </div>
+          <div className="line-chart">
+            <div className="chart-y">
+              <span>100</span><span>75</span><span>50</span><span>25</span><span>0</span>
+            </div>
+            <div className="chart-area">
+              <div className="chart-grid-lines"><i /><i /><i /><i /><i /></div>
+              <svg viewBox="0 0 720 220" preserveAspectRatio="none" aria-label="Customer health trend">
+                <defs>
+                  <linearGradient id="healthFill" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0" stopColor="#9B7BD1" stopOpacity=".22" />
+                    <stop offset="1" stopColor="#9B7BD1" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <path d="M0,150 C50,135 65,160 110,127 S170,100 215,116 S275,88 320,102 S370,86 420,92 S470,70 520,77 S570,48 610,61 S680,36 720,28 L720,220 L0,220Z" fill="url(#healthFill)" />
+                <path d="M0,150 C50,135 65,160 110,127 S170,100 215,116 S275,88 320,102 S370,86 420,92 S470,70 520,77 S570,48 610,61 S680,36 720,28" fill="none" stroke="#9B7BD1" strokeWidth="3" strokeLinecap="round" />
+                <path d="M0,189 C52,178 74,184 110,176 S170,187 215,167 S275,174 320,158 S380,171 420,146 S475,158 520,138 S575,142 610,126 S680,138 720,110" fill="none" stroke="#E4572E" strokeWidth="2" strokeDasharray="5 6" strokeLinecap="round" />
+              </svg>
+              <div className="chart-x">
+                <span>Oct</span><span>Nov</span><span>Dec</span><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section className="panel distribution-panel">
           <div className="panel-heading">
             <div>
               <span className="eyebrow">Risk distribution</span>
-              <h3>Portfolio Health Allocation</h3>
+              <h3>Where attention goes</h3>
             </div>
             <button className="icon-button"><MoreHorizontal size={18} /></button>
           </div>
           <div className="donut-wrap">
             <div className="donut">
               <div>
-                <strong>{isBenchmark ? '2,481' : workspaceAccounts.length.toLocaleString()}</strong>
+                <strong>{isBenchmark ? "2,481" : workspaceAccounts.length.toLocaleString()}</strong>
                 <span>accounts</span>
               </div>
             </div>
@@ -1267,26 +1228,26 @@ function Overview({
               <div>
                 <i className="risk-swatch low" />
                 <span>Healthy</span>
-                <b>{isBenchmark ? '1,486' : lowCount}</b>
-                <small>{isBenchmark ? '59.9%' : (hasAccounts ? `${((lowCount / workspaceAccounts.length) * 100).toFixed(0)}%` : '0%')}</small>
+                <b>{isBenchmark ? "1,486" : lowCount}</b>
+                <small>{isBenchmark ? "59.9%" : (hasAccounts ? `${((lowCount / workspaceAccounts.length) * 100).toFixed(0)}%` : "0%")}</small>
               </div>
               <div>
                 <i className="risk-swatch moderate" />
                 <span>Watch</span>
-                <b>{isBenchmark ? '622' : modCount}</b>
-                <small>{isBenchmark ? '25.1%' : (hasAccounts ? `${((modCount / workspaceAccounts.length) * 100).toFixed(0)}%` : '0%')}</small>
+                <b>{isBenchmark ? "622" : modCount}</b>
+                <small>{isBenchmark ? "25.1%" : (hasAccounts ? `${((modCount / workspaceAccounts.length) * 100).toFixed(0)}%` : "0%")}</small>
               </div>
               <div>
                 <i className="risk-swatch high" />
                 <span>At risk</span>
-                <b>{isBenchmark ? '291' : highCount}</b>
-                <small>{isBenchmark ? '11.7%' : (hasAccounts ? `${((highCount / workspaceAccounts.length) * 100).toFixed(0)}%` : '0%')}</small>
+                <b>{isBenchmark ? "291" : highCount}</b>
+                <small>{isBenchmark ? "11.7%" : (hasAccounts ? `${((highCount / workspaceAccounts.length) * 100).toFixed(0)}%` : "0%")}</small>
               </div>
               <div>
                 <i className="risk-swatch critical" />
                 <span>Critical</span>
-                <b>{isBenchmark ? '82' : critCount}</b>
-                <small>{isBenchmark ? '3.3%' : (hasAccounts ? `${((critCount / workspaceAccounts.length) * 100).toFixed(0)}%` : '0%')}</small>
+                <b>{isBenchmark ? "82" : critCount}</b>
+                <small>{isBenchmark ? "3.3%" : (hasAccounts ? `${((critCount / workspaceAccounts.length) * 100).toFixed(0)}%` : "0%")}</small>
               </div>
             </div>
           </div>
@@ -1294,12 +1255,14 @@ function Overview({
             {hasAccounts ? 'View all accounts' : 'Score first account'} <ArrowRight size={15} />
           </button>
         </section>
+      </div>
 
+      <div className="dashboard-grid lower-grid">
         <section className="panel momentum-panel">
           <div className="panel-heading">
             <div>
               <span className="eyebrow">Signal watch</span>
-              <h3>Usage Momentum Trajectory</h3>
+              <h3>Momentum this week</h3>
             </div>
             <span className="live-label"><i /> Live</span>
           </div>
@@ -1320,20 +1283,20 @@ function Overview({
         <section className="panel action-panel">
           <div className="panel-heading">
             <div>
-              <span className="eyebrow">Retention Playbooks</span>
-              <h3>Recommended Next Steps</h3>
+              <span className="eyebrow">Recommended next</span>
+              <h3>Retention opportunities</h3>
             </div>
             <span className="badge-count">3 open</span>
           </div>
           <div className="action-list">
             <button onClick={() => setPage('scorer')}>
-              <span className="action-icon teal"><Gauge size={15} /></span>
-              <span><b>Input Custom Customer</b><small>Run AI assessment on a specific account</small></span>
+              <span className="action-icon coral"><Zap size={15} /></span>
+              <span><b>Input custom customer</b><small>Run AI assessment on your customer</small></span>
               <ArrowRight size={15} />
             </button>
             <button onClick={() => setPage('whatif')}>
               <span className="action-icon gold"><SlidersHorizontal size={15} /></span>
-              <span><b>What-If Simulator</b><small>Simulate technical support interventions</small></span>
+              <span><b>What-If Sandbox</b><small>Simulate technical support interventions</small></span>
               <ArrowRight size={15} />
             </button>
             <button onClick={() => setPage('reviews')}>
