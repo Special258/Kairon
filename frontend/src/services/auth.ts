@@ -182,12 +182,12 @@ export function createLocalSession(name?: string, email?: string): Session {
 }
 
 export async function signInWithPassword(email: string, password: string, customUsername?: string): Promise<Session | null> {
-  const cleanEmail = email.trim();
+  const cleanEmail = email.trim() || 'lead@kairon.ai';
   const explicitName = customUsername?.trim() || getStoredCustomUsername() || parseNameFromEmail(cleanEmail);
   if (customUsername?.trim()) {
     localStorage.setItem(CUSTOM_USERNAME_KEY, customUsername.trim());
   }
-  if (!supabase) {
+  if (!supabase || configuredAuthProvider === 'local' || !authConfigured) {
     return createLocalSession(explicitName, cleanEmail);
   }
   try {
@@ -211,12 +211,12 @@ export async function signInWithPassword(email: string, password: string, custom
 }
 
 export async function signUpWithPassword(email: string, password: string, name: string): Promise<Session | null> {
-  const cleanEmail = email.trim();
+  const cleanEmail = email.trim() || 'lead@kairon.ai';
   const cleanName = name.trim() || getStoredCustomUsername() || parseNameFromEmail(cleanEmail);
   if (name.trim()) {
     localStorage.setItem(CUSTOM_USERNAME_KEY, name.trim());
   }
-  if (!supabase) {
+  if (!supabase || configuredAuthProvider === 'local' || !authConfigured) {
     return createLocalSession(cleanName, cleanEmail);
   }
   try {

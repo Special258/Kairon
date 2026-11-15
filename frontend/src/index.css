@@ -6762,11 +6762,17 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .editorial-nav-links .nav-item {
+  background: transparent;
+  border: none;
+  outline: none;
+  padding: 0;
+  font-family: inherit;
   font-size: 12.5px;
   font-weight: 500;
   color: var(--muted);
   cursor: pointer;
   transition: color 0.15s ease;
+  pointer-events: auto;
 }
 
 .editorial-nav-links .nav-item:hover,
@@ -6849,6 +6855,11 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .rail-step {
+  background: transparent;
+  border: none;
+  outline: none;
+  padding: 0;
+  font-family: inherit;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -6856,6 +6867,7 @@ html, body, #root, .product-app, .auth-page, .topbar {
   color: var(--faint);
   cursor: pointer;
   transition: all 0.2s ease;
+  pointer-events: auto;
 }
 
 .rail-step .step-pip {
@@ -7066,6 +7078,7 @@ html, body, #root, .product-app, .auth-page, .topbar {
   background-size: 28px 28px;
   mask-image: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.9) 0%, transparent 85%);
   -webkit-mask-image: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.9) 0%, transparent 85%);
+  pointer-events: none !important;
 }
 
 /* Cockpit 2-Column Content Grid */
@@ -7075,13 +7088,17 @@ html, body, #root, .product-app, .auth-page, .topbar {
   gap: 36px;
   align-items: center;
   position: relative;
-  z-index: 3;
+  z-index: 10;
+  pointer-events: auto;
 }
 
 /* Left Narrative Column */
 .cockpit-story-col {
   display: flex;
   flex-direction: column;
+  position: relative;
+  z-index: 10;
+  pointer-events: auto;
 }
 
 .micro-kicker {
@@ -7238,6 +7255,8 @@ html, body, #root, .product-app, .auth-page, .topbar {
   display: flex;
   justify-content: flex-end;
   position: relative;
+  z-index: 10;
+  pointer-events: auto;
 }
 
 .fieldnote-terminal-card {
@@ -7249,6 +7268,8 @@ html, body, #root, .product-app, .auth-page, .topbar {
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   position: relative;
+  z-index: 10;
+  pointer-events: auto;
   width: 100%;
   max-width: 420px;
 }
