@@ -23,6 +23,7 @@ export interface RegisteredUser {
   createdAt: string;
   provider?: 'password' | 'google';
   avatarUrl?: string;
+  twoFactorVerified?: boolean;
 }
 
 export function getRegisteredUsers(): RegisteredUser[] {
@@ -75,7 +76,8 @@ export function registerUser(name: string, email: string, password: string, work
     workspaceName: cleanWs,
     role: 'Customer Success Lead',
     createdAt: new Date().toISOString(),
-    provider: 'password'
+    provider: 'password',
+    twoFactorVerified: true
   };
 
   const currentList = getRegisteredUsers();

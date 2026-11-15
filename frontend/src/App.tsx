@@ -6,7 +6,7 @@ import {
   MoreHorizontal, PanelLeft, Pencil, Plus, RotateCcw, Search, Send, Settings, Shield,
   ShieldCheck, SlidersHorizontal, Sparkles, Target, TrendingDown, TrendingUp,
   UploadCloud, UserRound, Users, X, Zap, ChevronDown, Layers, Moon, Sun,
-  Globe, MapPin
+  Globe, MapPin, Smartphone
 } from 'lucide-react';
 import { fetchModelMetrics, fetchSecurityAudit, predictCustomer, simulateWhatIf, uploadBatchCSV, loadEnterpriseSampleCohort, downloadCohortTemplate } from './services/api';
 import {
@@ -176,12 +176,71 @@ function AuthScreen({
   const [forgotError, setForgotError] = useState<string | null>(null);
   const [forgotLoading, setForgotLoading] = useState(false);
 
+  // Google 2-Step Verification Modal
+  const [showTwoFactorModal, setShowTwoFactorModal] = useState(false);
+  const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [twoFactorGeneratedCode, setTwoFactorGeneratedCode] = useState('');
+  const [twoFactorCountdown, setTwoFactorCountdown] = useState(45);
+  const [twoFactorError, setTwoFactorError] = useState<string | null>(null);
+  const [dontAskAgainDevice, setDontAskAgainDevice] = useState(true);
+  const [isVerifying2FA, setIsVerifying2FA] = useState(false);
+  const [pendingAccount, setPendingAccount] = useState<{
+    name: string;
+    email: string;
+    password: string;
+    workspaceName?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!showTwoFactorModal || twoFactorCountdown <= 0) return;
+    const timer = setInterval(() => {
+      setTwoFactorCountdown(prev => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [showTwoFactorModal, twoFactorCountdown]);
+
+  function handleResend2FACode() {
+    const newCode = Math.floor(100000 + Math.random() * 900000).toString();
+    setTwoFactorGeneratedCode(newCode);
+    setTwoFactorCountdown(45);
+    setTwoFactorError(null);
+    showToast(`New Google 2-Step Verification code: G-${newCode}`, 'info');
+  }
+
+  function handleAutofill2FACode() {
+    setTwoFactorCode(twoFactorGeneratedCode);
+    setTwoFactorError(null);
+  }
+
+  async function handleVerify2FA(e: FormEvent) {
+    e.preventDefault();
+    if (!pendingAccount) return;
+    const cleanInput = twoFactorCode.replace(/^G-?/i, '').trim();
+    if (cleanInput !== twoFactorGeneratedCode) {
+      setTwoFactorError('Invalid verification code. Please check your code and try again.');
+      return;
+    }
+    setIsVerifying2FA(true);
+    setTwoFactorError(null);
+    try {
+      const resolvedName = pendingAccount.name || parseNameFromEmail(pendingAccount.email);
+      if (resolvedName) setStoredCustomUsername(resolvedName);
+      await onAuth('signup', resolvedName, pendingAccount.email, pendingAccount.password, pendingAccount.workspaceName);
+      setShowTwoFactorModal(false);
+      showToast(`2-Step Verification verified! Welcome to Kairon, ${resolvedName}`, 'success');
+    } catch (err: any) {
+      setTwoFactorError(err?.message || 'Verification could not be completed.');
+    } finally {
+      setIsVerifying2FA(false);
+    }
+  }
+
   // Registered Accounts on device
   const [registeredAccounts, setRegisteredAccounts] = useState<RegisteredUser[]>([]);
 
   useEffect(() => {
     setRegisteredAccounts(getRegisteredUsers());
-  }, [mode, showGoogleModal, showForgotModal]);
+  }, [mode, showGoogleModal, showForgotModal, showTwoFactorModal]);
 
   useEffect(() => {
     const t = setTimeout(() => setMounted(true), 40);
@@ -228,6 +287,22 @@ function AuthScreen({
         showToast(`An account with email "${cleanEmail}" already exists. Please sign in or use Forgot Password.`, 'error');
         return;
       }
+
+      // Trigger Google 2-Step Verification checkpoint
+      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      setTwoFactorGeneratedCode(code);
+      setPendingAccount({
+        name: cleanName,
+        email: cleanEmail,
+        password: cleanPassword,
+        workspaceName: workspaceName.trim() || undefined
+      });
+      setTwoFactorCode('');
+      setTwoFactorError(null);
+      setTwoFactorCountdown(45);
+      setShowTwoFactorModal(true);
+      showToast(`Google 2-Step Verification: Code G-${code} sent to ${cleanEmail}`, 'info');
+      return;
     } else {
       // mode === 'signin'
       const existing = findRegisteredUser(cleanEmail);
@@ -411,25 +486,25 @@ function AuthScreen({
           <div className="cockpit-wave-art" aria-hidden="true">
             <svg viewBox="0 0 1440 900" fill="none" preserveAspectRatio="none" className="ambient-wave-svg">
               <defs>
-                {/* Primary Luminous Sand Beige to Electric Purple Ribbon */}
+                {/* Primary Luminous Royal to Electric Purple Ribbon */}
                 <linearGradient id="grad-wave-sand-purple" x1="0%" y1="100%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#ede4d4" stopOpacity="0.85" />
-                  <stop offset="45%" stopColor="#faf6f0" stopOpacity="0.9" />
+                  <stop offset="0%" stopColor="#7e22ce" stopOpacity="0.85" />
+                  <stop offset="45%" stopColor="#9333ea" stopOpacity="0.9" />
                   <stop offset="75%" stopColor="#c084fc" stopOpacity="0.85" />
-                  <stop offset="100%" stopColor="#a855f7" stopOpacity="0.75" />
+                  <stop offset="100%" stopColor="#a855f7" stopOpacity="0.8" />
                 </linearGradient>
 
-                {/* Secondary Warm Sand Beige Spline */}
+                {/* Secondary Purple Spline */}
                 <linearGradient id="grad-wave-sand-soft" x1="10%" y1="90%" x2="90%" y2="10%">
-                  <stop offset="0%" stopColor="#e3d8c8" stopOpacity="0.38" />
-                  <stop offset="60%" stopColor="#faf6f0" stopOpacity="0.48" />
-                  <stop offset="100%" stopColor="#c084fc" stopOpacity="0.45" />
+                  <stop offset="0%" stopColor="#c084fc" stopOpacity="0.4" />
+                  <stop offset="60%" stopColor="#a855f7" stopOpacity="0.45" />
+                  <stop offset="100%" stopColor="#7e22ce" stopOpacity="0.35" />
                 </linearGradient>
 
-                {/* Ambient Radial: Soft Sand & Purple Illumination */}
+                {/* Ambient Radial: Soft Electric Purple Illumination */}
                 <radialGradient id="ambient-radial-glow" cx="45%" cy="55%" r="50%">
-                  <stop offset="0%" stopColor="#c084fc" stopOpacity="0.12" />
-                  <stop offset="40%" stopColor="#ede4d4" stopOpacity="0.07" />
+                  <stop offset="0%" stopColor="#c084fc" stopOpacity="0.18" />
+                  <stop offset="40%" stopColor="#e9d5ff" stopOpacity="0.1" />
                   <stop offset="100%" stopColor="transparent" stopOpacity="0" />
                 </radialGradient>
               </defs>
@@ -1065,6 +1140,153 @@ function AuthScreen({
                   </div>
                 </form>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Google 2-Step Verification Modal (Post-Account Creation) ── */}
+      {showTwoFactorModal && pendingAccount && (
+        <div className="google-2fa-modal-backdrop" onClick={() => setShowTwoFactorModal(false)}>
+          <div className="google-2fa-dialog" onClick={e => e.stopPropagation()}>
+            {/* Header */}
+            <div className="google-2fa-header">
+              <div className="google-2fa-brand">
+                <svg width="22" height="22" viewBox="0 0 24 24" className="google-official-icon">
+                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                </svg>
+                <span className="google-2fa-brand-text">Google Account</span>
+              </div>
+              <button
+                type="button"
+                className="google-dialog-close"
+                onClick={() => setShowTwoFactorModal(false)}
+                aria-label="Close 2-Step Verification"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="google-2fa-body">
+              <div className="google-2fa-icon-badge">
+                <Smartphone size={24} className="google-phone-icon" />
+                <span className="google-2fa-badge-shield">
+                  <ShieldCheck size={14} />
+                </span>
+              </div>
+
+              <h3 className="google-2fa-heading">2-Step Verification</h3>
+              <p className="google-2fa-sub">
+                To confirm it’s really you creating an account on <strong>Kairon</strong>, Google sent a 6-digit verification code to:
+              </p>
+
+              <div className="google-2fa-target-pill">
+                <span className="target-pill-email">{pendingAccount.email}</span>
+              </div>
+
+              {/* Simulated code dispatcher notice with 1-click autofill */}
+              <div className="google-2fa-dispatch-notice">
+                <div className="dispatch-notice-text">
+                  <span>Security Code: <strong>G-{twoFactorGeneratedCode}</strong></span>
+                </div>
+                <button
+                  type="button"
+                  className="dispatch-autofill-btn"
+                  onClick={handleAutofill2FACode}
+                  title="Click to auto-fill security code"
+                >
+                  <Sparkles size={12} />
+                  <span>Auto-fill code</span>
+                </button>
+              </div>
+
+              <form onSubmit={handleVerify2FA} className="google-2fa-form">
+                <div className="google-2fa-code-box">
+                  <span className="google-code-prefix">G -</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={6}
+                    required
+                    value={twoFactorCode}
+                    onChange={e => {
+                      const val = e.target.value.replace(/\D/g, '').slice(0, 6);
+                      setTwoFactorCode(val);
+                      if (twoFactorError) setTwoFactorError(null);
+                    }}
+                    placeholder="Enter 6-digit code"
+                    className="google-code-input"
+                    autoFocus
+                  />
+                </div>
+
+                {twoFactorError && (
+                  <div className="google-2fa-error" role="alert">
+                    <AlertTriangle size={13} />
+                    <span>{twoFactorError}</span>
+                  </div>
+                )}
+
+                <div className="google-2fa-options-row">
+                  <label className="google-device-trust-label">
+                    <input
+                      type="checkbox"
+                      checked={dontAskAgainDevice}
+                      onChange={e => setDontAskAgainDevice(e.target.checked)}
+                    />
+                    <span>Don’t ask again on this computer</span>
+                  </label>
+
+                  <div className="google-resend-wrap">
+                    {twoFactorCountdown > 0 ? (
+                      <span className="google-resend-timer">Resend in {twoFactorCountdown}s</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="google-resend-link"
+                        onClick={handleResend2FACode}
+                      >
+                        Resend code
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="google-2fa-actions">
+                  <button
+                    type="button"
+                    className="google-back-btn"
+                    onClick={() => setShowTwoFactorModal(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="google-verify-submit-btn"
+                    disabled={isVerifying2FA || twoFactorCode.replace(/\D/g, '').length !== 6}
+                  >
+                    {isVerifying2FA ? (
+                      <span>Verifying...</span>
+                    ) : (
+                      <>
+                        <span>Verify &amp; Enter Workspace</span>
+                        <ArrowRight size={13} />
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div className="google-dialog-footer">
+              <span className="google-footer-note">
+                Google 2-Step Verification protects your enterprise retention intelligence from unauthorized access.
+              </span>
             </div>
           </div>
         </div>
