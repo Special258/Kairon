@@ -5549,14 +5549,6 @@ html, body, #root, .product-app, .auth-page, .topbar {
   transform: none;
 }
 
-.auth-page.signup-active .auth-story {
-  /* Sliding handled smoothly by translateX */
-}
-
-.auth-page.signup-active .auth-panel {
-  /* Sliding handled smoothly by translateX */
-}
-
 /* ==========================================================================
    PROFILE PAGE - MISSING DETAIL STYLES
    ========================================================================== */
