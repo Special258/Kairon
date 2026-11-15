@@ -600,17 +600,17 @@ function AuthScreen({
                       />
                       <defs>
                         <linearGradient id="schematic-line-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                          <stop offset="0%" stopColor="#10b981" />
-                          <stop offset="70%" stopColor="#34d399" />
+                          <stop offset="0%" stopColor="#ede4d4" />
+                          <stop offset="50%" stopColor="#c084fc" />
                           <stop offset="100%" stopColor="#a855f7" />
                         </linearGradient>
                       </defs>
 
-                      <circle cx="35" cy="40" r="2.8" stroke="#10b981" strokeWidth="1.2" fill="#091512" />
-                      <circle cx="90" cy="38" r="3" stroke="#34d399" strokeWidth="1.2" fill="#091512" />
-                      <circle cx="145" cy="24" r="3.5" stroke="#10b981" strokeWidth="1.2" fill="#091512" />
-                      <circle cx="215" cy="15" r="4" stroke="#34d399" strokeWidth="1.2" fill="#10b981" className="schematic-active-pip" />
-                      <circle cx="280" cy="10" r="3" stroke="#a855f7" strokeWidth="1.2" fill="#091512" />
+                      <circle cx="35" cy="40" r="2.8" stroke="#ede4d4" strokeWidth="1.2" fill="#07130f" />
+                      <circle cx="90" cy="38" r="3" stroke="#e3d8c8" strokeWidth="1.2" fill="#07130f" />
+                      <circle cx="145" cy="24" r="3.5" stroke="#c084fc" strokeWidth="1.2" fill="#07130f" />
+                      <circle cx="215" cy="15" r="4.5" stroke="#faf6f0" strokeWidth="1.5" fill="#a855f7" className="schematic-active-pip" />
+                      <circle cx="280" cy="10" r="3" stroke="#a855f7" strokeWidth="1.2" fill="#07130f" />
                     </svg>
                   </div>
                   <div className="schematic-footer-flow">

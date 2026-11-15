@@ -7198,86 +7198,96 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .fieldnote-terminal-card {
-  background: rgba(11, 23, 19, 0.92);
-  border: 1px solid rgba(227, 216, 200, 0.16);
-  border-radius: 20px;
-  padding: 24px 26px 20px;
-  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  background: rgba(10, 22, 17, 0.95);
+  border: 1px solid rgba(244, 239, 230, 0.22);
+  border-radius: 24px;
+  padding: 32px 34px 26px;
+  box-shadow: 0 32px 70px rgba(0, 0, 0, 0.65), 0 0 35px rgba(168, 85, 247, 0.08), inset 0 1px 0 rgba(244, 239, 230, 0.25);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
   position: relative;
   z-index: 10;
   pointer-events: auto;
   width: 100%;
-  max-width: 420px;
+  max-width: 475px;
 }
 
 .fieldnote-top-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 8.5px;
-  letter-spacing: 0.08em;
+  font-size: 9px;
+  letter-spacing: 0.09em;
 }
 
 .fieldnote-tag {
-  color: rgba(244, 239, 230, 0.5);
+  color: rgba(244, 239, 230, 0.6);
+  font-weight: 600;
 }
 
 .fieldnote-status {
-  color: #10b981;
+  color: #c084fc;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  font-weight: 600;
+  text-shadow: 0 0 10px rgba(168, 85, 247, 0.4);
 }
 
 .pulse-tiny-dot {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #10b981;
-  box-shadow: 0 0 6px #10b981;
+  background: #c084fc;
+  box-shadow: 0 0 8px #a855f7;
+  animation: pulsePurple 2s ease-in-out infinite;
+}
+
+@keyframes pulsePurple {
+  0%, 100% { opacity: 0.6; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.15); box-shadow: 0 0 12px #c084fc; }
 }
 
 .fieldnote-quote {
   font-family: 'Fraunces', serif;
-  font-size: 19px;
+  font-size: 22px;
   font-weight: 600;
   color: #faf6f0;
   line-height: 1.25;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .quote-italic {
   font-style: italic;
-  font-size: 13.5px;
+  font-size: 14px;
   font-family: 'Plus Jakarta Sans', sans-serif;
   color: #e3d8c8;
   font-weight: 400;
   display: block;
-  margin-top: 3px;
+  margin-top: 4px;
 }
 
-/* Mode Toggle */
+/* Mode Toggle: Sand Beige + Electric Purple Pill */
 .fieldnote-mode-toggle {
   display: flex;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(244, 239, 230, 0.08);
+  border: 1px solid rgba(244, 239, 230, 0.14);
   border-radius: 99px;
-  padding: 3px;
+  padding: 4px;
   position: relative;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .toggle-tab {
   flex: 1;
   background: transparent;
   border: none;
-  color: rgba(244, 239, 230, 0.65);
-  font-size: 11px;
+  color: rgba(244, 239, 230, 0.7);
+  font-size: 12px;
   font-weight: 600;
-  padding: 6px 12px;
+  padding: 7px 14px;
   border-radius: 99px;
   cursor: pointer;
   z-index: 2;
@@ -7285,19 +7295,21 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .toggle-tab.is-active {
-  color: #ffffff;
+  color: #07130f;
+  font-weight: 700;
 }
 
 .tab-indicator {
   position: absolute;
-  top: 3px;
-  bottom: 3px;
-  width: calc(50% - 3px);
-  background: linear-gradient(135deg, #0d9668 0%, #057a52 100%);
+  top: 4px;
+  bottom: 4px;
+  width: calc(50% - 4px);
+  background: linear-gradient(135deg, #faf6f0 0%, #ede4d4 100%);
   border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
   z-index: 1;
   transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-  box-shadow: 0 2px 8px rgba(13, 150, 104, 0.3);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35), 0 0 16px rgba(168, 85, 247, 0.2);
 }
 
 .tab-indicator.to-signin {
@@ -7315,17 +7327,17 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .fieldnote-input-row {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .field-label-text {
   display: block;
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 8px;
+  font-size: 8.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: rgba(244, 239, 230, 0.5);
-  margin-bottom: 4px;
+  color: rgba(244, 239, 230, 0.6);
+  margin-bottom: 5px;
 }
 
 .field-input-box {
@@ -7336,37 +7348,41 @@ html, body, #root, .product-app, .auth-page, .topbar {
 
 .field-input-box input {
   width: 100%;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(227, 216, 200, 0.15);
-  border-radius: 8px;
-  padding: 8px 32px 8px 11px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(244, 239, 230, 0.18);
+  border-radius: 10px;
+  padding: 10px 34px 10px 13px;
   color: #faf6f0;
-  font-size: 12px;
+  font-size: 13px;
   outline: none;
   transition: all 0.2s ease;
 }
 
 .field-input-box input:focus {
-  border-color: #10b981;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
-  background: rgba(255, 255, 255, 0.09);
+  border-color: #faf6f0;
+  box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.3), 0 0 16px rgba(168, 85, 247, 0.15);
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .field-icon {
   position: absolute;
-  right: 10px;
-  color: rgba(244, 239, 230, 0.35);
+  right: 12px;
+  color: rgba(244, 239, 230, 0.45);
   pointer-events: none;
 }
 
 .field-password-toggle {
   position: absolute;
-  right: 7px;
+  right: 9px;
   background: transparent;
   border: none;
-  color: rgba(244, 239, 230, 0.45);
+  color: rgba(244, 239, 230, 0.5);
   cursor: pointer;
   padding: 4px;
+}
+
+.field-password-toggle:hover {
+  color: #c084fc;
 }
 
 /* Remember me & Forgot Password Meta Row */
@@ -7374,36 +7390,39 @@ html, body, #root, .product-app, .auth-page, .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
-  font-size: 11px;
+  margin-bottom: 14px;
+  font-size: 11.5px;
 }
 
 .fieldnote-remember-label {
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: rgba(244, 239, 230, 0.7);
+  gap: 7px;
+  color: #e3d8c8;
   cursor: pointer;
 }
 
 .fieldnote-remember-label input[type="checkbox"] {
-  accent-color: #10b981;
+  accent-color: #a855f7;
   cursor: pointer;
+  width: 14px;
+  height: 14px;
 }
 
 .fieldnote-forgot-link {
   background: transparent;
   border: none;
-  color: #34d399;
-  font-size: 11px;
+  color: #e3d8c8;
+  font-size: 11.5px;
   cursor: pointer;
   padding: 0;
-  transition: color 0.15s ease;
+  transition: color 0.18s ease, text-shadow 0.18s ease;
 }
 
 .fieldnote-forgot-link:hover {
-  color: #faf6f0;
-  text-decoration: underline;
+  color: #c084fc;
+  text-shadow: 0 0 8px rgba(168, 85, 247, 0.5);
+  text-decoration: none;
 }
 
 .fieldnote-error-callout {
@@ -7419,57 +7438,64 @@ html, body, #root, .product-app, .auth-page, .topbar {
   margin-bottom: 10px;
 }
 
+/* Luxury Sand Beige & Electric Purple Action Button */
 .fieldnote-submit-btn {
   width: 100%;
-  background: linear-gradient(135deg, #0d9668 0%, #066645 100%);
-  color: #faf6f0;
+  background: linear-gradient(135deg, #faf6f0 0%, #ede4d4 100%);
+  color: #07130f;
   font-weight: 700;
-  font-size: 12px;
-  padding: 9.5px 14px;
+  font-size: 13px;
+  padding: 11px 16px;
   border-radius: 99px;
-  border: 1px solid rgba(227, 216, 200, 0.2);
+  border: 1px solid rgba(244, 239, 230, 0.7);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
   margin-top: 4px;
-  transition: all 0.2s ease;
-  box-shadow: 0 4px 16px rgba(13, 150, 104, 0.3);
+  transition: all 0.22s ease;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), 0 2px 10px rgba(168, 85, 247, 0.2);
 }
 
 .fieldnote-submit-btn:hover {
-  background: linear-gradient(135deg, #10b981 0%, #0d9668 100%);
-  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+  background: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 24px rgba(168, 85, 247, 0.4);
+}
+
+.fieldnote-submit-btn:active {
+  transform: translateY(0);
 }
 
 .fieldnote-google-btn {
   width: 100%;
   background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(227, 216, 200, 0.15);
+  border: 1px solid rgba(244, 239, 230, 0.18);
   border-radius: 99px;
-  padding: 7px 12px;
-  color: rgba(244, 239, 230, 0.85);
-  font-size: 11px;
+  padding: 9px 14px;
+  color: #faf6f0;
+  font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  margin-top: 8px;
-  transition: background 0.2s ease;
+  gap: 8px;
+  margin-top: 10px;
+  transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 .fieldnote-google-btn:hover {
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(168, 85, 247, 0.08);
+  border-color: rgba(168, 85, 247, 0.35);
 }
 
-/* Schematic Diagram Box */
+/* Schematic Diagram Box: Sand Beige & Electric Purple */
 .fieldnote-schematic-box {
-  margin-top: 14px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(227, 216, 200, 0.1);
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(244, 239, 230, 0.12);
 }
 
 .schematic-labels {
@@ -7478,7 +7504,7 @@ html, body, #root, .product-app, .auth-page, .topbar {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 8px;
   letter-spacing: 0.06em;
-  color: rgba(244, 239, 230, 0.45);
+  color: rgba(244, 239, 230, 0.5);
   margin-bottom: 2px;
 }
 
@@ -7492,7 +7518,7 @@ html, body, #root, .product-app, .auth-page, .topbar {
   stroke-dasharray: 300;
   stroke-dashoffset: 300;
   animation: schematicTrace 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.4));
+  filter: drop-shadow(0 0 6px rgba(168, 85, 247, 0.5));
 }
 
 @keyframes schematicTrace {
@@ -7502,7 +7528,7 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .schematic-active-pip {
-  filter: drop-shadow(0 0 6px #10b981);
+  filter: drop-shadow(0 0 8px #a855f7);
 }
 
 .schematic-footer-flow {
@@ -7520,26 +7546,27 @@ html, body, #root, .product-app, .auth-page, .topbar {
   position: absolute;
   bottom: -11px;
   right: -10px;
-  background: #0d211a;
-  border: 1px solid rgba(227, 216, 200, 0.2);
+  background: #091813;
+  border: 1px solid rgba(244, 239, 230, 0.25);
   border-radius: 99px;
-  padding: 5px 10px;
+  padding: 5px 12px;
   display: flex;
   align-items: center;
   gap: 6px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 14px rgba(168, 85, 247, 0.2);
   z-index: 5;
 }
 
 .badge-shield-icon {
-  color: #10b981;
+  color: #c084fc;
+  filter: drop-shadow(0 0 5px rgba(168, 85, 247, 0.5));
 }
 
 .fieldnote-corner-badge .badge-text {
-  font-size: 8.5px;
+  font-size: 9px;
   font-family: 'IBM Plex Mono', monospace;
   font-weight: 600;
-  color: #e3d8c8;
+  color: #faf6f0;
   letter-spacing: 0.03em;
 }
 
