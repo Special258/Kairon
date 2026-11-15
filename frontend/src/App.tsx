@@ -150,6 +150,7 @@ function AuthScreen({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [mounted, setMounted] = useState(false);
   const timeMsg = getAuthScreenTimeMessage();
@@ -164,7 +165,7 @@ function AuthScreen({
     if (targetMode === mode) return;
     setIsTransitioning(true);
     setMode(targetMode);
-    setTimeout(() => setIsTransitioning(false), 250);
+    setTimeout(() => setIsTransitioning(false), 220);
   }
 
   function submit(event: FormEvent) {
@@ -176,15 +177,12 @@ function AuthScreen({
     void onAuth(mode, cleanName, cleanEmail, password, workspaceName.trim());
   }
 
-  function handleQuickDemo() {
-    setName('Alex Vance');
-    setEmail('lead@acmecorp.io');
-    setPassword('demo-session-token');
-    void onAuth('signin', 'Alex Vance', 'lead@acmecorp.io', 'demo-session-token', 'Acme Corp');
-  }
-
   function continueWithGoogle() {
     void onGoogle();
+  }
+
+  function handleForgotPassword() {
+    showToast('Password reset link sent to your work email address', 'info');
   }
 
   return (
@@ -198,16 +196,15 @@ function AuthScreen({
           </div>
           <div className="brand-title-wrap">
             <span className="brand-title">Kairon<span className="brand-dot">.</span></span>
-            <span className="brand-subtitle">RETENTION STUDIO</span>
+            <span className="brand-subtitle">CUSTOMER RETENTION INTELLIGENCE</span>
           </div>
         </div>
 
         <nav className="editorial-nav-links">
-          <span className="nav-item active">Overview</span>
+          <span className="nav-item active">Platform</span>
           <span className="nav-item">Telemetry</span>
           <span className="nav-item">Cohorts</span>
           <span className="nav-item">Playbooks</span>
-          <span className="nav-item">Diagnostics</span>
           <span className="nav-item">Security</span>
           <span className="nav-item">Compliance</span>
         </nav>
@@ -216,18 +213,17 @@ function AuthScreen({
           <button
             type="button"
             className="editorial-action-pill"
-            onClick={handleQuickDemo}
-            title="Instant 1-Click Demo Login"
+            onClick={() => showToast('Kairon 2026 Security Whitepaper & SOC-2 Audit available on request', 'info')}
           >
-            <span className="action-pill-text">1-Click Demo</span>
-            <span className="pill-electric-tag">⚡ LEAD CS</span>
+            <span>Documentation</span>
+            <span className="pill-arrow">↗</span>
           </button>
         </div>
       </header>
 
       {/* ── 2. Main Framed Stage with Rails ── */}
       <div className="editorial-stage-frame">
-        {/* Left Rail: Telemetry Index */}
+        {/* Left Rail: System Index */}
         <aside className="editorial-rail-left" aria-hidden="true">
           <div className="rail-label">KAIRON / SENTINEL</div>
           <div className="rail-stepper">
@@ -246,83 +242,81 @@ function AuthScreen({
             ))}
           </div>
           <div className="rail-scroll-tag">
-            <span>AUTONOMOUS RETENTION OS</span>
+            <span>PREDICTIVE RETENTION OS</span>
           </div>
         </aside>
 
         {/* Center Cockpit Hero Card */}
         <main className="editorial-cockpit-hero">
-          {/* Live Undulating Flowing Splines & Wave Art */}
+          {/* Generative Flowing Splines (Forest Green + Sand Beige + Small hit of Electric Purple) */}
           <div className="cockpit-wave-art" aria-hidden="true">
             <svg viewBox="0 0 1440 900" fill="none" preserveAspectRatio="none" className="ambient-wave-svg">
               <defs>
-                {/* Electric Purple to Emerald Forest Spline */}
-                <linearGradient id="grad-wave-electric" x1="0%" y1="100%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#a855f7" stopOpacity="0.7" />
-                  <stop offset="40%" stopColor="#c084fc" stopOpacity="0.5" />
-                  <stop offset="70%" stopColor="#10b981" stopOpacity="0.8" />
-                  <stop offset="100%" stopColor="#34d399" stopOpacity="0.9" />
+                {/* Primary Forest Green to Emerald Spline */}
+                <linearGradient id="grad-wave-forest" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#0a2a1f" stopOpacity="0.8" />
+                  <stop offset="45%" stopColor="#10b981" stopOpacity="0.75" />
+                  <stop offset="85%" stopColor="#34d399" stopOpacity="0.85" />
+                  <stop offset="100%" stopColor="#a855f7" stopOpacity="0.6" />
                 </linearGradient>
 
-                {/* Sand Gold to Forest Green Secondary Spline */}
+                {/* Secondary Warm Sand Beige Spline */}
                 <linearGradient id="grad-wave-sand" x1="10%" y1="90%" x2="90%" y2="10%">
-                  <stop offset="0%" stopColor="#dfd4be" stopOpacity="0.4" />
-                  <stop offset="50%" stopColor="#10b981" stopOpacity="0.5" />
-                  <stop offset="100%" stopColor="#a855f7" stopOpacity="0.65" />
+                  <stop offset="0%" stopColor="#e3d8c8" stopOpacity="0.35" />
+                  <stop offset="60%" stopColor="#10b981" stopOpacity="0.4" />
+                  <stop offset="100%" stopColor="#c084fc" stopOpacity="0.45" />
                 </linearGradient>
 
-                {/* Ambient Deep Glow Radial */}
-                <radialGradient id="electric-radial-orb" cx="45%" cy="55%" r="50%">
-                  <stop offset="0%" stopColor="#9333ea" stopOpacity="0.25" />
-                  <stop offset="50%" stopColor="#10b981" stopOpacity="0.12" />
+                {/* Subtle Ambient Radial */}
+                <radialGradient id="forest-ambient-radial" cx="45%" cy="55%" r="50%">
+                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.16" />
+                  <stop offset="50%" stopColor="#a855f7" stopOpacity="0.06" />
                   <stop offset="100%" stopColor="transparent" stopOpacity="0" />
                 </radialGradient>
               </defs>
 
-              {/* Glowing Background Radial */}
-              <circle cx="580" cy="480" r="420" fill="url(#electric-radial-orb)" className="ambient-glow-circle" />
+              <circle cx="580" cy="480" r="420" fill="url(#forest-ambient-radial)" className="ambient-glow-circle" />
 
-              {/* Live Flowing Ribbon Wave 1 (Electric Purple & Forest Emerald) */}
+              {/* Main Spline 1 */}
               <path
                 d="M -120 860 C 240 830, 310 610, 520 530 C 730 450, 850 590, 1100 400 C 1300 250, 1440 160, 1620 90"
-                stroke="url(#grad-wave-electric)"
-                strokeWidth="4.5"
+                stroke="url(#grad-wave-forest)"
+                strokeWidth="4"
                 strokeLinecap="round"
                 className="live-flowing-spline-1"
               />
 
-              {/* Dashed Secondary Spline with Continuous Flow Animation */}
+              {/* Dashed Secondary Spline */}
               <path
                 d="M -90 890 C 270 860, 340 650, 560 560 C 770 470, 890 620, 1140 430 C 1340 280, 1480 190, 1660 120"
                 stroke="url(#grad-wave-sand)"
-                strokeWidth="2.5"
+                strokeWidth="2"
                 strokeDasharray="8 12"
                 className="live-flowing-spline-dashed"
               />
 
-              {/* Tertiary Whispering Contour */}
+              {/* Delicate Accent Path */}
               <path
                 d="M -140 820 C 210 790, 280 570, 480 490 C 690 410, 810 550, 1060 360 C 1260 210, 1400 120, 1580 60"
-                stroke="rgba(192, 132, 252, 0.3)"
-                strokeWidth="1.5"
+                stroke="rgba(227, 216, 200, 0.25)"
+                strokeWidth="1.2"
                 className="live-flowing-spline-accent"
               />
 
-              {/* Living Radar Pulse Health Nodes */}
-              <g className="live-node-group node-primary">
-                <circle cx="520" cy="530" r="18" stroke="rgba(168, 85, 247, 0.4)" strokeWidth="1.5" className="radar-ping-ring" />
-                <circle cx="520" cy="530" r="28" stroke="rgba(16, 185, 129, 0.25)" strokeWidth="1" className="radar-ping-ring-delayed" />
-                <circle cx="520" cy="530" r="7" fill="#10b981" className="node-center-dot" />
+              {/* Health Nodes along the trajectory */}
+              <g className="live-node-group">
+                <circle cx="520" cy="530" r="16" stroke="rgba(16, 185, 129, 0.35)" strokeWidth="1.5" className="radar-ping-ring" />
+                <circle cx="520" cy="530" r="6.5" fill="#10b981" className="node-center-dot" />
               </g>
 
-              <g className="live-node-group node-secondary">
-                <circle cx="1100" cy="400" r="16" stroke="rgba(192, 132, 252, 0.5)" strokeWidth="1.5" className="radar-ping-ring" />
-                <circle cx="1100" cy="400" r="6" fill="#c084fc" className="node-center-dot" />
+              <g className="live-node-group">
+                <circle cx="1100" cy="400" r="14" stroke="rgba(168, 85, 247, 0.4)" strokeWidth="1" className="radar-ping-ring" />
+                <circle cx="1100" cy="400" r="5.5" fill="#a855f7" className="node-center-dot" />
               </g>
 
-              {/* Blueprint Grid Lines & Concentric Target Orbits */}
-              <circle cx="780" cy="360" r="340" stroke="rgba(255, 255, 255, 0.03)" strokeWidth="1" />
-              <circle cx="780" cy="360" r="200" stroke="rgba(168, 85, 247, 0.06)" strokeWidth="1" strokeDasharray="4 6" />
+              {/* Subtle Concentric Rings */}
+              <circle cx="780" cy="360" r="340" stroke="rgba(244, 239, 230, 0.03)" strokeWidth="1" />
+              <circle cx="780" cy="360" r="200" stroke="rgba(16, 185, 129, 0.05)" strokeWidth="1" strokeDasharray="4 6" />
             </svg>
             <div className="blueprint-grid-mesh" />
           </div>
@@ -331,37 +325,39 @@ function AuthScreen({
             {/* Left Column: Kairon Editorial Narrative */}
             <div className="cockpit-story-col">
               <div className="micro-kicker">
-                <span className="kicker-lead">KAIRON / RETENTION INTELLIGENCE</span>
+                <span className="kicker-lead">ENTERPRISE RETENTION PLATFORM</span>
               </div>
 
               <div className="micro-status-tag">
                 <span className="status-kicker-dot" />
-                <span className="kicker-tag">REAL-TIME RISK SENTINEL · ZERO ESCALATIONS</span>
+                <span className="kicker-tag">REAL-TIME RISK SENTINEL ACTIVE</span>
               </div>
 
               <h1 className="editorial-main-headline">
-                Enterprise accounts<br />
-                <span className="headline-highlight">don't protect themselves.</span>
+                Protect revenue.<br />
+                <span className="headline-highlight">Before renewals lapse.</span>
               </h1>
 
               <p className="editorial-lead-sub">
-                From early telemetry decay to guaranteed contract expansion.
+                Predict customer attrition. Orchestrate automated interventions.
               </p>
 
               <p className="editorial-lead-body">
-                Kairon transforms fragmented customer behavior into automated renewal playbooks. Machine learning detects silent account attrition 90 days before renewal deadlines, secured by zero-knowledge client encryption.
+                Kairon connects product usage telemetry to predictive retention models, identifying accounts at risk 90 days before renewal deadlines so customer success teams can intervene with certainty.
               </p>
 
-              {/* Action Buttons */}
+              {/* Action Links */}
               <div className="cockpit-cta-group">
                 <button
                   type="button"
                   className="cockpit-primary-pill"
-                  onClick={handleQuickDemo}
-                  disabled={loading}
+                  onClick={() => {
+                    const emailInput = document.querySelector<HTMLInputElement>('input[type="email"]');
+                    if (emailInput) emailInput.focus();
+                  }}
                 >
-                  <span>Launch live demo</span>
-                  <ArrowRight size={15} className="btn-down-arrow" />
+                  <span>Sign in to workspace</span>
+                  <ArrowRight size={14} className="btn-down-arrow" />
                 </button>
                 <button
                   type="button"
@@ -369,37 +365,42 @@ function AuthScreen({
                   onClick={() => showToast('Predictive model: Logistic Regression (ROC-AUC 98.4% • Latency <14ms)', 'info')}
                 >
                   <Sparkles size={13} className="electric-sparkle-icon" />
-                  <span>Inspect ML diagnostics ↗</span>
+                  <span>Model metrics ↗</span>
                 </button>
               </div>
 
               {/* Micro Footnotes */}
               <div className="cockpit-footer-footnotes">
-                <div className="footnote-prefix">INGEST / SCORE / INTERVENE / EXPAND</div>
+                <div className="footnote-prefix">MONITOR / PREDICT / INTERVENE / RETAIN</div>
                 <div className="footnote-pills">
-                  <span onClick={() => showToast('SOC-2 Type II Certified for 2026', 'info')}>SOC-2 Type II ↗</span>
-                  <span onClick={() => showToast('HIPAA & GDPR Compliant Data Vault', 'info')}>HIPAA Ready ↗</span>
-                  <span onClick={() => showToast('99.98% High Availability SLA Guarantee', 'info')}>99.98% SLA ↗</span>
-                  <span onClick={() => showToast('AES-256 Web Crypto Client-Side Encryption', 'info')}>AES-256 GCM ↗</span>
+                  <span onClick={() => showToast('SOC-2 Type II Certified for 2026', 'info')}>SOC-2 Type II</span>
+                  <span className="footnote-sep">•</span>
+                  <span onClick={() => showToast('HIPAA & GDPR Compliant Data Vault', 'info')}>HIPAA &amp; GDPR Ready</span>
+                  <span className="footnote-sep">•</span>
+                  <span onClick={() => showToast('99.98% High Availability SLA Guarantee', 'info')}>99.98% SLA</span>
+                  <span className="footnote-sep">•</span>
+                  <span onClick={() => showToast('AES-256 Web Crypto Client-Side Encryption', 'info')}>AES-256 GCM</span>
                 </div>
               </div>
             </div>
 
-            {/* Right Column: Integrated Field Note Terminal Card */}
+            {/* Right Column: Secure Access Card */}
             <div className="cockpit-terminal-wrapper">
               <div className="fieldnote-terminal-card">
                 {/* Card Top Label Row */}
                 <div className="fieldnote-top-header">
-                  <span className="fieldnote-tag">SECURITY TERMINAL 01 / WORKSPACE</span>
+                  <span className="fieldnote-tag">KAIRON WORKSPACE</span>
                   <span className="fieldnote-status">
-                    <span className="pulse-tiny-dot" /> 256-BIT CIPHER → ACTIVE
+                    <span className="pulse-tiny-dot" /> SECURE LOGIN
                   </span>
                 </div>
 
                 {/* Card Editorial Statement */}
                 <div className="fieldnote-quote">
-                  A silent metric is a warning.<br />
-                  <span className="quote-italic">Proactive action is retention.</span>
+                  {mode === 'signin' ? 'Welcome back.' : 'Create your account.'}<br />
+                  <span className="quote-italic">
+                    {mode === 'signin' ? 'Enter your workspace credentials.' : 'Start protecting customer ARR.'}
+                  </span>
                 </div>
 
                 {/* Mode Selector Pill Tabs */}
@@ -444,7 +445,7 @@ function AuthScreen({
                   {mode === 'signup' && (
                     <div className="fieldnote-input-row">
                       <label>
-                        <span className="field-label-text">ENTERPRISE WORKSPACE</span>
+                        <span className="field-label-text">ORGANIZATION / WORKSPACE</span>
                         <div className="field-input-box">
                           <input
                             value={workspaceName}
@@ -498,6 +499,26 @@ function AuthScreen({
                     </label>
                   </div>
 
+                  {mode === 'signin' && (
+                    <div className="fieldnote-meta-row">
+                      <label className="fieldnote-remember-label">
+                        <input
+                          type="checkbox"
+                          checked={rememberMe}
+                          onChange={e => setRememberMe(e.target.checked)}
+                        />
+                        <span>Remember me</span>
+                      </label>
+                      <button
+                        type="button"
+                        className="fieldnote-forgot-link"
+                        onClick={handleForgotPassword}
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
+                  )}
+
                   {authError && (
                     <div className="fieldnote-error-callout" role="alert">
                       <AlertTriangle size={12} />
@@ -515,7 +536,7 @@ function AuthScreen({
                       <span>Authenticating workspace...</span>
                     ) : (
                       <>
-                        <span>{mode === 'signin' ? 'Sign in to workspace' : 'Create workspace account'}</span>
+                        <span>{mode === 'signin' ? 'Sign in to Kairon' : 'Create Kairon account'}</span>
                         <ArrowRight size={13} />
                       </>
                     )}
@@ -538,85 +559,79 @@ function AuthScreen({
                   <span>Continue with Google Workspace</span>
                 </button>
 
-                {/* Card Schematic Diagram: Account Health Trajectory */}
+                {/* Card Schematic: Telemetry Risk Trajectory */}
                 <div className="fieldnote-schematic-box">
                   <div className="schematic-labels">
-                    <span className="schematic-axis">VECTOR: USAGE MOMENTUM</span>
-                    <span className="schematic-type">LIVE INFERENCE</span>
+                    <span className="schematic-axis">TELEMETRY: RETENTION TRAJECTORY</span>
+                    <span className="schematic-type">ACTIVE MODEL</span>
                   </div>
                   <div className="schematic-canvas">
-                    <svg viewBox="0 0 300 55" fill="none" className="schematic-chart-svg">
-                      <line x1="0" y1="50" x2="300" y2="50" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
-                      <line x1="0" y1="25" x2="300" y2="25" stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
+                    <svg viewBox="0 0 300 50" fill="none" className="schematic-chart-svg">
+                      <line x1="0" y1="45" x2="300" y2="45" stroke="rgba(244,239,230,0.08)" strokeWidth="1" />
+                      <line x1="0" y1="22" x2="300" y2="22" stroke="rgba(244,239,230,0.04)" strokeDasharray="3 3" />
 
-                      {/* Health trajectory spline curving upward */}
                       <path
-                        d="M 15 44 Q 80 48 140 28 T 285 12"
+                        d="M 15 40 Q 85 44 145 24 T 285 10"
                         stroke="url(#schematic-line-grad)"
-                        strokeWidth="2"
+                        strokeWidth="1.8"
                         fill="none"
                         className="schematic-curve-anim"
                       />
                       <defs>
                         <linearGradient id="schematic-line-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                          <stop offset="0%" stopColor="#a855f7" />
-                          <stop offset="60%" stopColor="#c084fc" />
-                          <stop offset="100%" stopColor="#10b981" />
+                          <stop offset="0%" stopColor="#10b981" />
+                          <stop offset="70%" stopColor="#34d399" />
+                          <stop offset="100%" stopColor="#a855f7" />
                         </linearGradient>
                       </defs>
 
-                      {/* Interactive Scatter Signal Points */}
-                      <circle cx="35" cy="44" r="3" stroke="#a855f7" strokeWidth="1.5" fill="#0d1714" />
-                      <circle cx="85" cy="42" r="3.5" stroke="#c084fc" strokeWidth="1.5" fill="#0d1714" />
-                      <circle cx="140" cy="28" r="4" stroke="#10b981" strokeWidth="1.5" fill="#0d1714" />
-                      <circle cx="210" cy="18" r="4.5" stroke="#34d399" strokeWidth="1.5" fill="#10b981" className="schematic-active-pip" />
-                      <circle cx="280" cy="12" r="4" stroke="#a855f7" strokeWidth="1.5" fill="#0d1714" />
+                      <circle cx="35" cy="40" r="2.8" stroke="#10b981" strokeWidth="1.2" fill="#091512" />
+                      <circle cx="90" cy="38" r="3" stroke="#34d399" strokeWidth="1.2" fill="#091512" />
+                      <circle cx="145" cy="24" r="3.5" stroke="#10b981" strokeWidth="1.2" fill="#091512" />
+                      <circle cx="215" cy="15" r="4" stroke="#34d399" strokeWidth="1.2" fill="#10b981" className="schematic-active-pip" />
+                      <circle cx="280" cy="10" r="3" stroke="#a855f7" strokeWidth="1.2" fill="#091512" />
                     </svg>
                   </div>
                   <div className="schematic-footer-flow">
-                    <span>DETECT</span>
+                    <span>MONITOR</span>
                     <span>→</span>
                     <span>PREDICT</span>
                     <span>→</span>
-                    <span>INTERVENE</span>
+                    <span>RETAIN</span>
                   </div>
                 </div>
 
-                {/* Floating Corner Badge: ARR Protection Metric */}
+                {/* Understated Security Badge */}
                 <div className="fieldnote-corner-badge">
-                  <div className="badge-q-icon">⚡</div>
-                  <div className="badge-text">
-                    <strong>Live Protection</strong><br />
-                    <span>$148,000 ARR preserved.</span>
-                  </div>
+                  <ShieldCheck size={13} className="badge-shield-icon" />
+                  <span className="badge-text">256-Bit Client Encryption Active</span>
                 </div>
               </div>
             </div>
           </div>
         </main>
 
-        {/* Right Rail: Real-time Telemetry Status */}
+        {/* Right Rail: System SLA */}
         <aside className="editorial-rail-right" aria-hidden="true">
-          <div className="rail-section-label">TELEMETRY SYSTEM</div>
+          <div className="rail-section-label">SYSTEM AVAILABILITY</div>
           <div className="rail-section-counter">
             <span className="counter-curr">99.98</span>
             <span className="counter-sep">%</span>
             <span className="counter-tot">SLA</span>
           </div>
 
-          {/* Real-time Oscillating Waveform Graphic */}
           <div className="rail-waveform">
             <svg viewBox="0 0 50 20" fill="none" className="rail-wave-svg">
-              <path d="M 0 14 Q 12 2 25 10 T 50 6" stroke="#a855f7" strokeWidth="2" fill="none" className="live-rail-ecg" />
-              <circle cx="6" cy="13" r="2.5" fill="#10b981" />
-              <circle cx="25" cy="10" r="2.5" fill="#c084fc" />
-              <circle cx="44" cy="7" r="2.5" fill="#10b981" />
+              <path d="M 0 14 Q 12 2 25 10 T 50 6" stroke="#10b981" strokeWidth="1.5" fill="none" className="live-rail-ecg" />
+              <circle cx="6" cy="13" r="2" fill="#10b981" />
+              <circle cx="25" cy="10" r="2" fill="#e3d8c8" />
+              <circle cx="44" cy="7" r="2" fill="#a855f7" />
             </svg>
           </div>
 
           <div className="rail-section-meta">
-            <strong>Autonomous Sentinel</strong>
-            <p>11 telemetry vectors monitored live.</p>
+            <strong>System Sentinel</strong>
+            <p>Real-time telemetry pipeline active.</p>
           </div>
         </aside>
       </div>

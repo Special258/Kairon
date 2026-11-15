@@ -6658,8 +6658,8 @@ html, body, #root, .product-app, .auth-page, .topbar {
 
 
 /* ==========================================================================
-   KAIRON EDITORIAL COMMAND CENTER: Forest Green + Sand Beige + Electric Purple
-   Live undulating spline animations, radar pulse health nodes, and telemetry
+   KAIRON EDITORIAL COMMAND CENTER: Forest Green + Sand Beige + Small hit of Electric Purple
+   Balanced enterprise aesthetic: no lime green, restrained subtle purple accent, fluid splines
    ========================================================================== */
 
 .editorial-auth-viewport {
@@ -6700,7 +6700,7 @@ html, body, #root, .product-app, .auth-page, .topbar {
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: linear-gradient(135deg, #0d241c 0%, #061510 100%);
+  background: linear-gradient(135deg, #0e261f 0%, #061510 100%);
   color: #faf6f0;
   display: flex;
   align-items: center;
@@ -6708,25 +6708,25 @@ html, body, #root, .product-app, .auth-page, .topbar {
   font-family: 'Fraunces', serif;
   font-weight: 800;
   font-size: 16px;
-  border: 1px solid rgba(168, 85, 247, 0.4);
-  box-shadow: 0 0 16px rgba(168, 85, 247, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(227, 216, 200, 0.25);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
 }
 
 .brand-monogram-spark {
   position: absolute;
   top: -2px;
   right: -2px;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: #a855f7;
-  box-shadow: 0 0 8px #a855f7, 0 0 16px #c084fc;
-  animation: sparkBlink 2.5s ease-in-out infinite;
+  box-shadow: 0 0 6px #a855f7;
+  animation: sparkBlink 3s ease-in-out infinite;
 }
 
 @keyframes sparkBlink {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(0.65); opacity: 0.4; }
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(0.7); opacity: 0.4; }
 }
 
 .brand-title-wrap {
@@ -6758,7 +6758,7 @@ html, body, #root, .product-app, .auth-page, .topbar {
 .editorial-nav-links {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 26px;
 }
 
 .editorial-nav-links .nav-item {
@@ -6777,42 +6777,35 @@ html, body, #root, .product-app, .auth-page, .topbar {
 
 [data-theme='dark'] .editorial-nav-links .nav-item:hover,
 [data-theme='dark'] .editorial-nav-links .nav-item.active {
-  color: #c084fc;
+  color: #faf6f0;
 }
 
 .editorial-action-pill {
   background: #0d241c;
   color: #faf6f0;
   border-radius: 99px;
-  padding: 7px 16px;
+  padding: 7px 18px;
   font-size: 12.5px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  border: 1px solid rgba(168, 85, 247, 0.35);
+  gap: 6px;
+  border: 1px solid rgba(227, 216, 200, 0.25);
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 4px 14px rgba(13, 36, 28, 0.18);
+  box-shadow: 0 4px 14px rgba(13, 36, 28, 0.12);
 }
 
 .editorial-action-pill:hover {
   background: #081711;
-  border-color: #a855f7;
-  box-shadow: 0 6px 22px rgba(168, 85, 247, 0.35);
+  border-color: #10b981;
   transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.2);
 }
 
-.pill-electric-tag {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 9px;
-  font-weight: 700;
-  background: linear-gradient(135deg, #9333ea 0%, #a855f7 100%);
-  color: #ffffff;
-  padding: 2px 7px;
-  border-radius: 99px;
-  letter-spacing: 0.04em;
-  box-shadow: 0 0 10px rgba(168, 85, 247, 0.4);
+.pill-arrow {
+  font-size: 12px;
+  color: #10b981;
 }
 
 /* ── 2. Main Framed Stage with Rails ── */
@@ -6882,7 +6875,7 @@ html, body, #root, .product-app, .auth-page, .topbar {
   width: 6px;
   height: 6px;
   background: #10b981;
-  box-shadow: 0 0 8px #10b981, 0 0 14px #a855f7;
+  box-shadow: 0 0 8px #10b981;
 }
 
 .rail-scroll-tag {
@@ -6922,7 +6915,7 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .counter-sep {
-  color: #a855f7;
+  color: #10b981;
   font-size: 18px;
   margin: 0 2px;
 }
@@ -6945,14 +6938,13 @@ html, body, #root, .product-app, .auth-page, .topbar {
 .live-rail-ecg {
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
-  animation: ecgTrace 3s ease-in-out infinite;
-  filter: drop-shadow(0 0 6px #a855f7);
+  animation: ecgTrace 3.5s ease-in-out infinite;
 }
 
 @keyframes ecgTrace {
   0% { stroke-dashoffset: 100; opacity: 0.3; }
-  40% { stroke-dashoffset: 0; opacity: 1; }
-  80%, 100% { stroke-dashoffset: -100; opacity: 0.3; }
+  45% { stroke-dashoffset: 0; opacity: 1; }
+  85%, 100% { stroke-dashoffset: -100; opacity: 0.3; }
 }
 
 .rail-section-meta strong {
@@ -6973,8 +6965,8 @@ html, body, #root, .product-app, .auth-page, .topbar {
 .editorial-cockpit-hero {
   background: #091512;
   border-radius: 28px;
-  border: 1px solid rgba(168, 85, 247, 0.2);
-  box-shadow: 0 28px 70px rgba(5, 15, 12, 0.45), 0 0 40px rgba(168, 85, 247, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(227, 216, 200, 0.12);
+  box-shadow: 0 28px 70px rgba(5, 15, 12, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   position: relative;
   overflow: hidden;
   padding: 44px 48px;
@@ -6984,7 +6976,7 @@ html, body, #root, .product-app, .auth-page, .topbar {
   min-height: 720px;
 }
 
-/* Live Flowing Spline Ribbon Art Background */
+/* Live Flowing Splines */
 .cockpit-wave-art {
   position: absolute;
   inset: 0;
@@ -6998,7 +6990,7 @@ html, body, #root, .product-app, .auth-page, .topbar {
   inset: 0;
   width: 100%;
   height: 100%;
-  opacity: 0.98;
+  opacity: 0.96;
 }
 
 .ambient-glow-circle {
@@ -7007,15 +6999,15 @@ html, body, #root, .product-app, .auth-page, .topbar {
 
 @keyframes ambientOrbPulse {
   0% { transform: scale(1) translate(0, 0); opacity: 0.7; }
-  50% { transform: scale(1.08) translate(15px, -10px); opacity: 0.95; }
-  100% { transform: scale(0.96) translate(-10px, 15px); opacity: 0.75; }
+  50% { transform: scale(1.06) translate(10px, -8px); opacity: 0.9; }
+  100% { transform: scale(0.97) translate(-8px, 10px); opacity: 0.75; }
 }
 
 .live-flowing-spline-1 {
   stroke-dasharray: 1200;
   stroke-dashoffset: 0;
   animation: splineFlow 14s ease-in-out infinite alternate;
-  filter: drop-shadow(0 0 18px rgba(168, 85, 247, 0.6)) drop-shadow(0 0 35px rgba(16, 185, 129, 0.45));
+  filter: drop-shadow(0 0 16px rgba(16, 185, 129, 0.45));
 }
 
 @keyframes splineFlow {
@@ -7026,8 +7018,8 @@ html, body, #root, .product-app, .auth-page, .topbar {
 
 .live-flowing-spline-dashed {
   stroke-dasharray: 12 16;
-  animation: splineDash 24s linear infinite;
-  filter: drop-shadow(0 0 10px rgba(192, 132, 252, 0.35));
+  animation: splineDash 26s linear infinite;
+  filter: drop-shadow(0 0 8px rgba(227, 216, 200, 0.25));
 }
 
 @keyframes splineDash {
@@ -7040,9 +7032,9 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 @keyframes splineWhisper {
-  0% { opacity: 0.25; transform: translateY(0); }
-  50% { opacity: 0.6; transform: translateY(-8px); }
-  100% { opacity: 0.3; transform: translateY(4px); }
+  0% { opacity: 0.2; transform: translateY(0); }
+  50% { opacity: 0.45; transform: translateY(-6px); }
+  100% { opacity: 0.25; transform: translateY(3px); }
 }
 
 /* Radar Ping Health Nodes */
@@ -7051,31 +7043,26 @@ html, body, #root, .product-app, .auth-page, .topbar {
   animation: radarPing 3.5s cubic-bezier(0.25, 1, 0.5, 1) infinite;
 }
 
-.radar-ping-ring-delayed {
-  transform-origin: 520px 530px;
-  animation: radarPing 3.5s cubic-bezier(0.25, 1, 0.5, 1) 1.5s infinite;
-}
-
 @keyframes radarPing {
-  0% { r: 10px; opacity: 0.9; stroke-width: 2px; }
-  70% { r: 42px; opacity: 0.15; stroke-width: 1px; }
-  100% { r: 56px; opacity: 0; stroke-width: 0.5px; }
+  0% { r: 10px; opacity: 0.85; stroke-width: 2px; }
+  70% { r: 40px; opacity: 0.12; stroke-width: 1px; }
+  100% { r: 52px; opacity: 0; stroke-width: 0.5px; }
 }
 
 .node-center-dot {
-  filter: drop-shadow(0 0 10px #10b981) drop-shadow(0 0 18px #a855f7);
+  filter: drop-shadow(0 0 8px #10b981);
   animation: coreBreathe 3s ease-in-out infinite;
 }
 
 @keyframes coreBreathe {
-  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 8px #10b981); }
-  50% { transform: scale(1.18); filter: drop-shadow(0 0 16px #c084fc); }
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
 }
 
 .blueprint-grid-mesh {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(244, 239, 230, 0.05) 1px, transparent 1px);
   background-size: 28px 28px;
   mask-image: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.9) 0%, transparent 85%);
   -webkit-mask-image: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.9) 0%, transparent 85%);
@@ -7101,7 +7088,7 @@ html, body, #root, .product-app, .auth-page, .topbar {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 9.5px;
   letter-spacing: 0.12em;
-  color: #c084fc;
+  color: var(--line-strong);
   margin-bottom: 10px;
   text-transform: uppercase;
 }
@@ -7111,10 +7098,10 @@ html, body, #root, .product-app, .auth-page, .topbar {
   align-items: center;
   gap: 7px;
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #a7f3d0;
+  color: #34d399;
   margin-bottom: 22px;
 }
 
@@ -7123,7 +7110,7 @@ html, body, #root, .product-app, .auth-page, .topbar {
   height: 6.5px;
   border-radius: 50%;
   background: #10b981;
-  box-shadow: 0 0 8px #10b981, 0 0 14px #a855f7;
+  box-shadow: 0 0 8px #10b981;
   animation: livePulse 2s infinite ease-in-out;
 }
 
@@ -7132,7 +7119,7 @@ html, body, #root, .product-app, .auth-page, .topbar {
   font-size: clamp(38px, 4vw, 56px);
   font-weight: 700;
   line-height: 1.08;
-  color: #f5efe6;
+  color: #faf6f0;
   letter-spacing: -0.02em;
   margin: 0 0 16px 0;
 }
@@ -7142,14 +7129,14 @@ html, body, #root, .product-app, .auth-page, .topbar {
   font-size: clamp(17px, 1.7vw, 22px);
   font-style: italic;
   font-weight: 400;
-  color: #c084fc;
+  color: #e3d8c8;
   margin: 0 0 16px 0;
   line-height: 1.35;
 }
 
 .editorial-lead-body {
   font-size: 13.5px;
-  color: rgba(245, 239, 230, 0.72);
+  color: rgba(244, 239, 230, 0.72);
   line-height: 1.6;
   max-width: 480px;
   margin: 0 0 28px 0;
@@ -7159,30 +7146,29 @@ html, body, #root, .product-app, .auth-page, .topbar {
 .cockpit-cta-group {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
 }
 
 .cockpit-primary-pill {
-  background: linear-gradient(135deg, #0d9668 0%, #057a52 100%);
+  background: linear-gradient(135deg, #0d9668 0%, #066645 100%);
   color: #faf6f0;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   border-radius: 99px;
-  padding: 12px 24px;
+  padding: 11px 22px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid rgba(168, 85, 247, 0.35);
+  border: 1px solid rgba(227, 216, 200, 0.2);
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-  box-shadow: 0 4px 18px rgba(13, 150, 104, 0.3), 0 0 20px rgba(168, 85, 247, 0.2);
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 18px rgba(13, 150, 104, 0.25);
 }
 
 .cockpit-primary-pill:hover {
-  transform: translateY(-2px) scale(1.02);
+  transform: translateY(-2px);
   background: linear-gradient(135deg, #10b981 0%, #0d9668 100%);
-  box-shadow: 0 8px 28px rgba(13, 150, 104, 0.4), 0 0 32px rgba(168, 85, 247, 0.5);
-  border-color: #c084fc;
+  box-shadow: 0 6px 24px rgba(16, 185, 129, 0.35);
 }
 
 .btn-down-arrow {
@@ -7190,43 +7176,36 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .cockpit-ghost-link {
-  color: #f5efe6;
+  color: #faf6f0;
   font-size: 13px;
   font-weight: 600;
   background: transparent;
   border: none;
   cursor: pointer;
   padding: 8px 12px;
-  opacity: 0.85;
+  opacity: 0.8;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: all 0.2s ease;
+  transition: all 0.15s ease;
 }
 
 .cockpit-ghost-link:hover {
   opacity: 1;
-  color: #c084fc;
+  color: #34d399;
 }
 
 .electric-sparkle-icon {
-  color: #c084fc;
-  animation: sparkleRotate 6s linear infinite;
+  color: #a855f7;
 }
 
-@keyframes sparkleRotate {
-  0% { transform: rotate(0deg) scale(1); }
-  50% { transform: rotate(180deg) scale(1.15); }
-  100% { transform: rotate(360deg) scale(1); }
-}
-
-/* Cockpit Micro Footnotes */
+/* Micro Footnotes */
 .cockpit-footer-footnotes {
   margin-top: 42px;
   font-family: 'IBM Plex Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.08em;
-  color: rgba(245, 239, 230, 0.45);
+  color: rgba(244, 239, 230, 0.45);
 }
 
 .footnote-prefix {
@@ -7236,21 +7215,25 @@ html, body, #root, .product-app, .auth-page, .topbar {
 .footnote-pills {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .footnote-pills span {
-  color: rgba(245, 239, 230, 0.65);
+  color: rgba(244, 239, 230, 0.65);
   cursor: pointer;
   transition: color 0.15s ease;
 }
 
 .footnote-pills span:hover {
-  color: #c084fc;
+  color: #faf6f0;
 }
 
-/* ── 4. Right Field Note Terminal Card ── */
+.footnote-sep {
+  color: rgba(244, 239, 230, 0.25);
+}
+
+/* ── 4. Right Secure Access Card ── */
 .cockpit-terminal-wrapper {
   display: flex;
   justify-content: flex-end;
@@ -7258,11 +7241,11 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .fieldnote-terminal-card {
-  background: rgba(11, 23, 19, 0.9);
-  border: 1px solid rgba(168, 85, 247, 0.25);
+  background: rgba(11, 23, 19, 0.92);
+  border: 1px solid rgba(227, 216, 200, 0.16);
   border-radius: 20px;
   padding: 24px 26px 20px;
-  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.5), 0 0 35px rgba(168, 85, 247, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   position: relative;
@@ -7281,11 +7264,11 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .fieldnote-tag {
-  color: rgba(245, 239, 230, 0.5);
+  color: rgba(244, 239, 230, 0.5);
 }
 
 .fieldnote-status {
-  color: #c084fc;
+  color: #10b981;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -7295,28 +7278,33 @@ html, body, #root, .product-app, .auth-page, .topbar {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #a855f7;
-  box-shadow: 0 0 8px #a855f7;
+  background: #10b981;
+  box-shadow: 0 0 6px #10b981;
 }
 
 .fieldnote-quote {
   font-family: 'Fraunces', serif;
   font-size: 19px;
   font-weight: 600;
-  color: #f5efe6;
+  color: #faf6f0;
   line-height: 1.25;
   margin-bottom: 14px;
 }
 
 .quote-italic {
   font-style: italic;
-  color: #c084fc;
+  font-size: 13.5px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: #e3d8c8;
+  font-weight: 400;
+  display: block;
+  margin-top: 3px;
 }
 
 /* Mode Toggle */
 .fieldnote-mode-toggle {
   display: flex;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
   border-radius: 99px;
   padding: 3px;
   position: relative;
@@ -7327,7 +7315,7 @@ html, body, #root, .product-app, .auth-page, .topbar {
   flex: 1;
   background: transparent;
   border: none;
-  color: rgba(245, 239, 230, 0.65);
+  color: rgba(244, 239, 230, 0.65);
   font-size: 11px;
   font-weight: 600;
   padding: 6px 12px;
@@ -7346,11 +7334,11 @@ html, body, #root, .product-app, .auth-page, .topbar {
   top: 3px;
   bottom: 3px;
   width: calc(50% - 3px);
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  box-shadow: 0 0 14px rgba(16, 185, 129, 0.4);
+  background: linear-gradient(135deg, #0d9668 0%, #057a52 100%);
   border-radius: 99px;
   z-index: 1;
   transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 2px 8px rgba(13, 150, 104, 0.3);
 }
 
 .tab-indicator.to-signin {
@@ -7377,7 +7365,7 @@ html, body, #root, .product-app, .auth-page, .topbar {
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: rgba(245, 239, 230, 0.45);
+  color: rgba(244, 239, 230, 0.5);
   margin-bottom: 4px;
 }
 
@@ -7390,25 +7378,25 @@ html, body, #root, .product-app, .auth-page, .topbar {
 .field-input-box input {
   width: 100%;
   background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(227, 216, 200, 0.15);
   border-radius: 8px;
-  padding: 7px 32px 7px 11px;
-  color: #ffffff;
+  padding: 8px 32px 8px 11px;
+  color: #faf6f0;
   font-size: 12px;
   outline: none;
   transition: all 0.2s ease;
 }
 
 .field-input-box input:focus {
-  border-color: #a855f7;
-  box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.22);
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
   background: rgba(255, 255, 255, 0.09);
 }
 
 .field-icon {
   position: absolute;
   right: 10px;
-  color: rgba(245, 239, 230, 0.35);
+  color: rgba(244, 239, 230, 0.35);
   pointer-events: none;
 }
 
@@ -7417,9 +7405,46 @@ html, body, #root, .product-app, .auth-page, .topbar {
   right: 7px;
   background: transparent;
   border: none;
-  color: rgba(245, 239, 230, 0.45);
+  color: rgba(244, 239, 230, 0.45);
   cursor: pointer;
   padding: 4px;
+}
+
+/* Remember me & Forgot Password Meta Row */
+.fieldnote-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 11px;
+}
+
+.fieldnote-remember-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(244, 239, 230, 0.7);
+  cursor: pointer;
+}
+
+.fieldnote-remember-label input[type="checkbox"] {
+  accent-color: #10b981;
+  cursor: pointer;
+}
+
+.fieldnote-forgot-link {
+  background: transparent;
+  border: none;
+  color: #34d399;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.15s ease;
+}
+
+.fieldnote-forgot-link:hover {
+  color: #faf6f0;
+  text-decoration: underline;
 }
 
 .fieldnote-error-callout {
@@ -7437,36 +7462,35 @@ html, body, #root, .product-app, .auth-page, .topbar {
 
 .fieldnote-submit-btn {
   width: 100%;
-  background: linear-gradient(135deg, #10b981 0%, #0d9668 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #0d9668 0%, #066645 100%);
+  color: #faf6f0;
   font-weight: 700;
   font-size: 12px;
-  padding: 9px 14px;
+  padding: 9.5px 14px;
   border-radius: 99px;
-  border: 1px solid rgba(192, 132, 252, 0.3);
+  border: 1px solid rgba(227, 216, 200, 0.2);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  margin-top: 10px;
+  margin-top: 4px;
   transition: all 0.2s ease;
-  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.35);
+  box-shadow: 0 4px 16px rgba(13, 150, 104, 0.3);
 }
 
 .fieldnote-submit-btn:hover {
-  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
-  border-color: #c084fc;
-  box-shadow: 0 6px 24px rgba(168, 85, 247, 0.45);
+  background: linear-gradient(135deg, #10b981 0%, #0d9668 100%);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
 }
 
 .fieldnote-google-btn {
   width: 100%;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(227, 216, 200, 0.15);
   border-radius: 99px;
   padding: 7px 12px;
-  color: rgba(245, 239, 230, 0.85);
+  color: rgba(244, 239, 230, 0.85);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -7479,14 +7503,14 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .fieldnote-google-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.09);
 }
 
 /* Schematic Diagram Box */
 .fieldnote-schematic-box {
   margin-top: 14px;
   padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(227, 216, 200, 0.1);
 }
 
 .schematic-labels {
@@ -7495,7 +7519,7 @@ html, body, #root, .product-app, .auth-page, .topbar {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 8px;
   letter-spacing: 0.06em;
-  color: rgba(245, 239, 230, 0.45);
+  color: rgba(244, 239, 230, 0.45);
   margin-bottom: 2px;
 }
 
@@ -7509,7 +7533,7 @@ html, body, #root, .product-app, .auth-page, .topbar {
   stroke-dasharray: 300;
   stroke-dashoffset: 300;
   animation: schematicTrace 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  filter: drop-shadow(0 0 8px rgba(168, 85, 247, 0.6));
+  filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.4));
 }
 
 @keyframes schematicTrace {
@@ -7519,13 +7543,7 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .schematic-active-pip {
-  filter: drop-shadow(0 0 8px #10b981);
-  animation: pipPulse 2s ease-in-out infinite;
-}
-
-@keyframes pipPulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.3); }
+  filter: drop-shadow(0 0 6px #10b981);
 }
 
 .schematic-footer-flow {
@@ -7535,49 +7553,35 @@ html, body, #root, .product-app, .auth-page, .topbar {
   font-size: 7.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: rgba(245, 239, 230, 0.5);
+  color: rgba(244, 239, 230, 0.45);
 }
 
-/* Floating Corner Callout Badge */
+/* Understated Security Badge */
 .fieldnote-corner-badge {
   position: absolute;
-  bottom: -12px;
-  right: -12px;
-  background: #10211a;
-  border: 1px solid rgba(168, 85, 247, 0.35);
-  border-radius: 10px;
-  padding: 6px 10px;
+  bottom: -11px;
+  right: -10px;
+  background: #0d211a;
+  border: 1px solid rgba(227, 216, 200, 0.2);
+  border-radius: 99px;
+  padding: 5px 10px;
   display: flex;
   align-items: center;
-  gap: 7px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 20px rgba(168, 85, 247, 0.2);
+  gap: 6px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
   z-index: 5;
 }
 
-.badge-q-icon {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #9333ea 0%, #a855f7 100%);
-  color: #ffffff;
-  font-size: 9px;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 0 10px rgba(168, 85, 247, 0.5);
+.badge-shield-icon {
+  color: #10b981;
 }
 
-.badge-text strong {
-  font-size: 9px;
-  color: #ffffff;
-  line-height: 1.1;
-}
-
-.badge-text span {
-  font-size: 8px;
-  color: #d8b4fe;
-  line-height: 1.1;
+.fieldnote-corner-badge .badge-text {
+  font-size: 8.5px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 600;
+  color: #e3d8c8;
+  letter-spacing: 0.03em;
 }
 
 /* ── Responsive Viewports ── */
