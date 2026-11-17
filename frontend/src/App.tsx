@@ -1212,41 +1212,7 @@ function AuthScreen({
                 </span>
               </div>
 
-              {twoFactorDelivery && !twoFactorDelivery.delivered && (
-                <div style={{
-                  fontSize: '11.5px',
-                  color: '#e3d8c8',
-                  background: 'rgba(192, 132, 252, 0.1)',
-                  border: '1px solid rgba(192, 132, 252, 0.28)',
-                  borderRadius: '10px',
-                  padding: '8px 14px',
-                  margin: '-10px 0 14px 0',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '10px',
-                  lineHeight: '1.4'
-                }}>
-                  <span>SMTP server not configured in backend/.env. For local development test: <strong>G-{twoFactorGeneratedCode}</strong></span>
-                  <button
-                    type="button"
-                    style={{
-                      background: '#c084fc',
-                      border: 'none',
-                      color: '#07130f',
-                      padding: '4px 10px',
-                      borderRadius: '6px',
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      flexShrink: 0
-                    }}
-                    onClick={() => setTwoFactorCode(twoFactorGeneratedCode)}
-                  >
-                    Auto-Fill
-                  </button>
-                </div>
-              )}
+
 
               <form onSubmit={handleVerify2FA} className="google-2fa-form">
                 <div 

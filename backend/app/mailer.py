@@ -38,6 +38,14 @@ def _send_smtp_worker(smtp_cfg: dict, envelope_sender: str, to_email: str, msg_s
         print(f"[KAIRON MAILER] [SMTP FAILED] {e} -> Fallback to local dispatch")
 
 def get_smtp_config():
+    if not os.getenv("SMTP_HOST") or not os.getenv("SMTP_USER"):
+        env_backend = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".env"))
+        if os.path.exists(env_backend):
+            load_dotenv(env_backend, override=True)
+        env_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
+        if os.path.exists(env_root):
+            load_dotenv(env_root, override=True)
+        load_dotenv(override=True)
     host = os.getenv("SMTP_HOST", "").strip()
     user = os.getenv("SMTP_USER", "").strip()
     from_email = os.getenv("SMTP_FROM", "").strip() or "no-reply@kairon.ai"
