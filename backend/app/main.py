@@ -30,6 +30,9 @@ from contextlib import asynccontextmanager
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
+env_backend_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".env"))
+if os.path.exists(env_backend_path):
+    load_dotenv(env_backend_path, override=True)
 load_dotenv()
 
 @asynccontextmanager

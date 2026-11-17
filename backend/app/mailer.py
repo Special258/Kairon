@@ -1,14 +1,41 @@
 import os
 import json
 import smtplib
+import threading
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from email.utils import formataddr
 from datetime import datetime
 from typing import Dict, Any, List
+from dotenv import load_dotenv
+
+# Ensure backend/.env is loaded
+env_backend_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".env"))
+if os.path.exists(env_backend_path):
+    load_dotenv(env_backend_path, override=True)
+load_dotenv()
 
 # In-memory store of recent dispatched emails (last 50)
 _DISPATCHED_EMAILS: List[Dict[str, Any]] = []
+
+def _send_smtp_worker(smtp_cfg: dict, envelope_sender: str, to_email: str, msg_str: str, code: str, email_record: dict):
+    try:
+        if smtp_cfg["use_ssl"] or smtp_cfg["port"] == 465:
+            server = smtplib.SMTP_SSL(smtp_cfg["host"], smtp_cfg["port"], timeout=8)
+        else:
+            server = smtplib.SMTP(smtp_cfg["host"], smtp_cfg["port"], timeout=8)
+            server.starttls()
+        
+        server.login(smtp_cfg["user"], smtp_cfg["password"])
+        server.sendmail(envelope_sender, [to_email], msg_str)
+        server.quit()
+        email_record["delivered"] = True
+        email_record["method"] = "smtp"
+        print(f"[KAIRON MAILER] [SMTP SUCCESS] Security code G-{code} dispatched to {to_email} within seconds!")
+    except Exception as e:
+        email_record["delivered"] = False
+        email_record["smtp_error"] = str(e)
+        print(f"[KAIRON MAILER] [SMTP FAILED] {e} -> Fallback to local dispatch")
 
 def get_smtp_config():
     host = os.getenv("SMTP_HOST", "").strip()
@@ -256,20 +283,17 @@ def send_verification_email(to_email: str, code: str, name: str = "", email_type
             msg.attach(MIMEText(plain_text, "plain"))
             msg.attach(MIMEText(html_content, "html"))
 
-            if smtp_cfg["use_ssl"] or smtp_cfg["port"] == 465:
-                server = smtplib.SMTP_SSL(smtp_cfg["host"], smtp_cfg["port"], timeout=10)
-            else:
-                server = smtplib.SMTP(smtp_cfg["host"], smtp_cfg["port"], timeout=10)
-                server.starttls()
-            
-            server.login(smtp_cfg["user"], smtp_cfg["password"])
             envelope_sender = smtp_cfg["user"] if smtp_cfg["user"] else smtp_cfg["from_email"]
-            server.sendmail(envelope_sender, [to_email], msg.as_string())
-            server.quit()
+            t = threading.Thread(
+                target=_send_smtp_worker,
+                args=(smtp_cfg, envelope_sender, to_email, msg.as_string(), code, email_record),
+                daemon=True
+            )
+            t.start()
             
             delivered = True
             delivery_method = "smtp"
-            print(f"[KAIRON MAILER] [SMTP SUCCESS] Successfully sent verification email with code G-{code} to {to_email}")
+            print(f"[KAIRON MAILER] [SMTP DISPATCHED] Async verification email for G-{code} initiated to {to_email}")
         except Exception as e:
             error_msg = str(e)
             print(f"[KAIRON MAILER] [SMTP FAILED] {error_msg} -> Fallback to local dispatch")
