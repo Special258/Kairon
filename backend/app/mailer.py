@@ -11,12 +11,17 @@ from typing import Dict, Any, List
 _DISPATCHED_EMAILS: List[Dict[str, Any]] = []
 
 def get_smtp_config():
+    host = os.getenv("SMTP_HOST", "").strip()
+    user = os.getenv("SMTP_USER", "").strip()
+    from_email = os.getenv("SMTP_FROM", "").strip()
+    if not from_email or "gmail.com" in host.lower():
+        from_email = user or "security@kairon.ai"
     return {
-        "host": os.getenv("SMTP_HOST", "").strip(),
+        "host": host,
         "port": int(os.getenv("SMTP_PORT", "587").strip() or 587),
-        "user": os.getenv("SMTP_USER", "").strip(),
+        "user": user,
         "password": (os.getenv("SMTP_PASSWORD", "") or os.getenv("SMTP_APP_PASSWORD", "")).strip(),
-        "from_email": os.getenv("SMTP_FROM", os.getenv("SMTP_USER", "security@kairon.ai")).strip() or "security@kairon.ai",
+        "from_email": from_email,
         "from_name": os.getenv("SMTP_FROM_NAME", "Kairon Security").strip() or "Kairon Security",
         "use_ssl": os.getenv("SMTP_SSL", "false").lower() in ("true", "1", "yes")
     }
