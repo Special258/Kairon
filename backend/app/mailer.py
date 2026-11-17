@@ -16,11 +16,14 @@ def get_smtp_config():
     from_email = os.getenv("SMTP_FROM", "").strip()
     if not from_email or "gmail.com" in host.lower():
         from_email = user or "security@kairon.ai"
+    raw_pass = (os.getenv("SMTP_PASSWORD", "") or os.getenv("SMTP_APP_PASSWORD", "")).strip()
+    if "gmail.com" in host.lower():
+        raw_pass = raw_pass.replace(" ", "")
     return {
         "host": host,
         "port": int(os.getenv("SMTP_PORT", "587").strip() or 587),
         "user": user,
-        "password": (os.getenv("SMTP_PASSWORD", "") or os.getenv("SMTP_APP_PASSWORD", "")).strip(),
+        "password": raw_pass,
         "from_email": from_email,
         "from_name": os.getenv("SMTP_FROM_NAME", "Kairon Security").strip() or "Kairon Security",
         "use_ssl": os.getenv("SMTP_SSL", "false").lower() in ("true", "1", "yes")
