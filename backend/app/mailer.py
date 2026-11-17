@@ -13,9 +13,8 @@ _DISPATCHED_EMAILS: List[Dict[str, Any]] = []
 def get_smtp_config():
     host = os.getenv("SMTP_HOST", "").strip()
     user = os.getenv("SMTP_USER", "").strip()
-    from_email = os.getenv("SMTP_FROM", "").strip()
-    if not from_email or "gmail.com" in host.lower():
-        from_email = user or "security@kairon.ai"
+    from_email = os.getenv("SMTP_FROM", "").strip() or "no-reply@kairon.ai"
+    from_name = os.getenv("SMTP_FROM_NAME", "").strip() or "Kairon"
     raw_pass = (os.getenv("SMTP_PASSWORD", "") or os.getenv("SMTP_APP_PASSWORD", "")).strip()
     if "gmail.com" in host.lower():
         raw_pass = raw_pass.replace(" ", "")
@@ -25,7 +24,7 @@ def get_smtp_config():
         "user": user,
         "password": raw_pass,
         "from_email": from_email,
-        "from_name": os.getenv("SMTP_FROM_NAME", "Kairon Security").strip() or "Kairon Security",
+        "from_name": from_name,
         "use_ssl": os.getenv("SMTP_SSL", "false").lower() in ("true", "1", "yes")
     }
 
@@ -43,57 +42,74 @@ def generate_html_email(to_email: str, code: str, name: str = "", email_type: st
     body {{
       margin: 0;
       padding: 0;
-      background-color: #050e0b;
+      background-color: #040c09;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       color: #faf6f0;
       line-height: 1.5;
     }}
     .email-container {{
-      max-width: 520px;
-      margin: 40px auto;
+      max-width: 540px;
+      margin: 36px auto;
       background: #0d241c;
       border: 1px solid rgba(244, 239, 230, 0.16);
-      border-radius: 16px;
+      border-radius: 18px;
       overflow: hidden;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
     }}
     .email-header {{
       background: #07130f;
-      padding: 24px 32px;
-      border-bottom: 1px solid rgba(244, 239, 230, 0.1);
+      padding: 26px 32px;
+      border-bottom: 1px solid rgba(244, 239, 230, 0.12);
       display: flex;
       align-items: center;
-      gap: 12px;
+      justify-content: space-between;
+    }}
+    .brand-lockup {{
+      display: flex;
+      align-items: center;
+      gap: 14px;
     }}
     .brand-title {{
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 700;
       letter-spacing: -0.02em;
       color: #faf6f0;
+      line-height: 1.1;
+      margin: 0;
     }}
     .brand-purple-dot {{
       color: #c084fc;
+    }}
+    .brand-subtext {{
+      font-size: 9px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: #8fa598;
+      text-transform: uppercase;
+      margin-top: 3px;
     }}
     .brand-tag {{
       font-size: 10px;
       font-family: monospace;
       color: #c084fc;
-      background: rgba(168, 85, 247, 0.15);
+      background: rgba(168, 85, 247, 0.14);
       border: 1px solid rgba(168, 85, 247, 0.35);
-      padding: 2px 8px;
+      padding: 4px 10px;
       border-radius: 99px;
-      margin-left: auto;
       text-transform: uppercase;
       letter-spacing: 0.08em;
+      font-weight: 600;
     }}
     .email-body {{
-      padding: 32px;
+      padding: 34px 32px;
     }}
     h1 {{
       font-size: 22px;
       font-weight: 700;
       margin: 0 0 12px 0;
       color: #faf6f0;
+      letter-spacing: -0.01em;
     }}
     p {{
       margin: 0 0 18px 0;
@@ -102,38 +118,41 @@ def generate_html_email(to_email: str, code: str, name: str = "", email_type: st
       line-height: 1.6;
     }}
     .code-box {{
-      background: #07130f;
+      background: #06100c;
       border: 2px solid rgba(192, 132, 252, 0.45);
-      border-radius: 12px;
-      padding: 20px;
+      border-radius: 14px;
+      padding: 22px;
       text-align: center;
-      margin: 24px 0;
+      margin: 26px 0;
     }}
     .code-label {{
       font-size: 11px;
       font-family: monospace;
       text-transform: uppercase;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.12em;
       color: #c084fc;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
       display: block;
+      font-weight: 600;
     }}
     .code-digits {{
       font-family: 'Courier New', Courier, monospace;
-      font-size: 32px;
+      font-size: 36px;
       font-weight: 700;
-      letter-spacing: 0.25em;
+      letter-spacing: 0.22em;
       color: #ffffff;
       margin: 0;
+      text-shadow: 0 0 16px rgba(192, 132, 252, 0.35);
     }}
     .security-notice {{
       background: rgba(244, 239, 230, 0.04);
       border: 1px solid rgba(244, 239, 230, 0.08);
       border-radius: 10px;
-      padding: 14px;
+      padding: 14px 16px;
       font-size: 12px;
       color: #8c9c94;
-      margin-top: 24px;
+      margin-top: 26px;
+      line-height: 1.5;
     }}
     .email-footer {{
       background: #07130f;
@@ -142,19 +161,44 @@ def generate_html_email(to_email: str, code: str, name: str = "", email_type: st
       font-size: 11px;
       color: #8c9c94;
       text-align: center;
+      line-height: 1.6;
     }}
   </style>
 </head>
 <body>
   <div class="email-container">
+    <!-- Header with Designated Kairon Web App Logo -->
     <div class="email-header">
-      <div class="brand-title">Kairon<span class="brand-purple-dot">.</span></div>
+      <div class="brand-lockup">
+        <svg width="44" height="44" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" style="display: block; flex-shrink: 0;">
+          <!-- Architectural Squircle Frame -->
+          <rect x="1.5" y="1.5" width="45" height="45" rx="12.5" fill="#142c22" stroke="rgba(244, 239, 230, 0.3)" stroke-width="1.2"/>
+          <rect x="2.5" y="2.5" width="43" height="43" rx="11.5" fill="none" stroke="rgba(192, 132, 252, 0.25)" stroke-width="1"/>
+          <!-- Predictive Orbit Ring -->
+          <path d="M 9 27 C 13 12, 35 11, 40 21" stroke="rgba(244, 239, 230, 0.22)" stroke-width="1" stroke-dasharray="2.5 2.5" stroke-linecap="round"/>
+          <!-- Bedrock Pillar -->
+          <path d="M 12 11 C 12 9.89 12.89 9 14 9 H 16.5 C 17.6 9 18.5 9.89 18.5 11 V 37 C 18.5 38.1 17.6 39 16.5 39 H 14 C 12.89 39 12 38.1 12 37 Z" fill="#ffffff"/>
+          <!-- Electric Purple Ascending Wing -->
+          <path d="M 21.5 24.5 L 31.8 11.2 C 32.4 10.4 33.6 10.2 34.4 10.8 L 35.8 11.9 C 36.6 12.5 36.7 13.7 36 14.5 L 26.5 26.8 Z" fill="#c084fc"/>
+          <!-- Champagne Sand Lower Wing -->
+          <path d="M 21.5 23.5 L 26.5 21.2 L 36.2 33.5 C 36.9 34.3 36.7 35.5 35.9 36.1 L 34.5 37.2 C 33.7 37.8 32.5 37.6 31.9 36.8 Z" fill="#dfceb7"/>
+          <!-- Kairos Decisive Nexus Spark -->
+          <circle cx="22.5" cy="24" r="4.5" fill="#9333ea"/>
+          <path d="M 22.5 20 L 23.8 22.8 L 26.5 24 L 23.8 25.2 L 22.5 28 L 21.2 25.2 L 18.5 24 L 21.2 22.8 Z" fill="#ffffff"/>
+        </svg>
+        <div>
+          <div class="brand-title">Kairon<span class="brand-purple-dot">.</span></div>
+          <div class="brand-subtext">Customer Retention Intelligence</div>
+        </div>
+      </div>
       <div class="brand-tag">2-Step Verification</div>
     </div>
+
+    <!-- Body -->
     <div class="email-body">
       <h1>Verification Code</h1>
       <p>Hello {display_name},</p>
-      <p>To finish setting up your account on <strong>Kairon</strong>, enter this 6-digit Google 2-Step Verification code:</p>
+      <p>To finish setting up your account on <strong>Kairon</strong>, enter this 6-digit Google 2-Step Verification code in the application:</p>
       
       <div class="code-box">
         <span class="code-label">Security Verification Code</span>
@@ -164,11 +208,14 @@ def generate_html_email(to_email: str, code: str, name: str = "", email_type: st
       <p>This code will expire in <strong>10 minutes</strong>. If you did not request this verification, please disregard this email.</p>
       
       <div class="security-notice">
-        🔒 <strong>Kairon Security Alert:</strong> Never share your verification code with anyone. Kairon representatives will never ask for your code.
+        🔒 <strong>Kairon Security Notice:</strong> Never share your verification code with anyone. Kairon representatives will never ask for your code.
       </div>
     </div>
+
+    <!-- Footer -->
     <div class="email-footer">
-      Kairon Customer Retention Intelligence &bull; AES-256-GCM Zero-Knowledge Security &bull; {year}
+      Kairon &bull; Customer Retention Intelligence &bull; Zero-Knowledge Security &bull; {year}<br>
+      Automated authentication service dispatched for {to_email}
     </div>
   </div>
 </body>
@@ -201,6 +248,8 @@ def send_verification_email(to_email: str, code: str, name: str = "", email_type
             msg["Subject"] = subject
             msg["From"] = formataddr((smtp_cfg["from_name"], smtp_cfg["from_email"]))
             msg["To"] = to_email
+            msg["Reply-To"] = "security@kairon.ai"
+            msg["X-Mailer"] = "Kairon Security Sentinel"
             
             # Plain text fallback
             plain_text = f"Your Kairon 2-Step Verification code is: G-{code}\n\nThis code expires in 10 minutes.\nNever share this code with anyone."
@@ -214,7 +263,8 @@ def send_verification_email(to_email: str, code: str, name: str = "", email_type
                 server.starttls()
             
             server.login(smtp_cfg["user"], smtp_cfg["password"])
-            server.sendmail(smtp_cfg["from_email"], [to_email], msg.as_string())
+            envelope_sender = smtp_cfg["user"] if smtp_cfg["user"] else smtp_cfg["from_email"]
+            server.sendmail(envelope_sender, [to_email], msg.as_string())
             server.quit()
             
             delivered = True
