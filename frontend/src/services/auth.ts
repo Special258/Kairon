@@ -30,7 +30,22 @@ export interface RegisteredUser {
 export function getRegisteredUsers(): RegisteredUser[] {
   try {
     const raw = localStorage.getItem(REGISTERED_ACCOUNTS_KEY);
-    if (!raw) return [];
+    if (raw === null) {
+      const initialDemo: RegisteredUser = {
+        id: 'user-demo-001',
+        email: 'demo@kairon.io',
+        name: 'Demo Executive',
+        password: 'kairon2026',
+        workspaceName: 'Demo Retention Studio',
+        role: 'Customer Success Director',
+        createdAt: new Date().toISOString(),
+        provider: 'password',
+        twoFactorVerified: true,
+        securityPin: '1234'
+      };
+      localStorage.setItem(REGISTERED_ACCOUNTS_KEY, JSON.stringify([initialDemo]));
+      return [initialDemo];
+    }
     const list = JSON.parse(raw);
     return Array.isArray(list) ? list : [];
   } catch {
@@ -40,6 +55,23 @@ export function getRegisteredUsers(): RegisteredUser[] {
 
 export function saveRegisteredUsers(users: RegisteredUser[]): void {
   localStorage.setItem(REGISTERED_ACCOUNTS_KEY, JSON.stringify(users));
+}
+
+export function deleteRegisteredUser(email: string): boolean {
+  const clean = (email || '').trim().toLowerCase();
+  const current = getRegisteredUsers();
+  const filtered = current.filter(u => u.email.toLowerCase() !== clean);
+  saveRegisteredUsers(filtered);
+
+  const session = getSessionUser();
+  if (session && session.email.toLowerCase() === clean) {
+    localStorage.removeItem(LOCAL_SESSION_KEY);
+    localStorage.removeItem(LEGACY_DEMO_KEY);
+    localStorage.removeItem(CUSTOM_USERNAME_KEY);
+    localStorage.removeItem('kairon_workspace_name');
+    window.dispatchEvent(new CustomEvent('kairon-auth-change'));
+  }
+  return true;
 }
 
 export function findRegisteredUser(email: string): RegisteredUser | undefined {

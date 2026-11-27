@@ -7590,6 +7590,46 @@ html, body, #root, .product-app, .auth-page, .topbar {
   border-color: rgba(168, 85, 247, 0.35);
 }
 
+.demo-account-quickfill-strip {
+  margin-top: 10px;
+}
+
+.demo-quickfill-btn {
+  width: 100%;
+  background: #ede4d4 !important;
+  border: 1.5px solid #164e3f !important;
+  color: #133e31 !important;
+  font-family: 'DM Sans', -apple-system, sans-serif !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  border-radius: 8px !important;
+  padding: 8px 14px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  cursor: pointer !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  box-shadow: 0 2px 6px rgba(22, 78, 63, 0.12) !important;
+}
+
+.demo-quickfill-btn:hover {
+  background: #164e3f !important;
+  color: #ffffff !important;
+  border-color: #164e3f !important;
+  box-shadow: 0 4px 14px rgba(22, 78, 63, 0.28) !important;
+  transform: translateY(-1px) !important;
+}
+
+.demo-sparkle {
+  color: #9333ea !important;
+  transition: color 0.2s ease !important;
+}
+
+.demo-quickfill-btn:hover .demo-sparkle {
+  color: #c084fc !important;
+}
+
 /* Schematic Diagram Box: Sand Beige & Electric Purple */
 .fieldnote-schematic-box {
   margin-top: 16px;

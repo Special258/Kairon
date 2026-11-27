@@ -6,7 +6,7 @@ import {
   MoreHorizontal, PanelLeft, Pencil, Plus, RotateCcw, Search, Send, Settings, Shield,
   ShieldCheck, SlidersHorizontal, Sparkles, Target, TrendingDown, TrendingUp,
   UploadCloud, UserRound, Users, X, Zap, ChevronDown, Layers, Moon, Sun,
-  Globe, MapPin, Smartphone, KeyRound, Mail
+  Globe, MapPin, Smartphone, KeyRound, Mail, Trash2
 } from 'lucide-react';
 import { fetchModelMetrics, fetchSecurityAudit, predictCustomer, simulateWhatIf, uploadBatchCSV, loadEnterpriseSampleCohort, downloadCohortTemplate, sendVerificationEmail } from './services/api';
 import {
@@ -14,7 +14,7 @@ import {
   getStoredCustomUsername, setStoredCustomUsername, signInDemo, saveLocalSession, signInWithGoogle,
   signInWithPassword, signOutUser, signUpWithPassword, subscribeToAuthState,
   getRegisteredUsers, findRegisteredUser, registerUser, authenticateUser,
-  resetUserPassword, syncGoogleUser, type RegisteredUser
+  resetUserPassword, syncGoogleUser, deleteRegisteredUser, type RegisteredUser
 } from './services/auth';
 import { e2ee } from './services/e2ee';
 import {
@@ -823,6 +823,25 @@ function AuthScreen({
                   <span>Continue with Google Workspace</span>
                 </button>
 
+                {/* 1-Click Demo Account Quick Access */}
+                <div className="demo-account-quickfill-strip">
+                  <button
+                    type="button"
+                    className="demo-quickfill-btn"
+                    onClick={() => {
+                      setEmail('demo@kairon.io');
+                      setPassword('kairon2026');
+                      setSecurityPin('1234');
+                      setMode('signin');
+                      void onAuth('signin', 'Demo Executive', 'demo@kairon.io', 'kairon2026', 'Demo Retention Studio', '1234');
+                    }}
+                    title="1-click access to Page 2 layout as demo user"
+                  >
+                    <Sparkles size={13} className="demo-sparkle" />
+                    <span>Quick Demo Sign-In (demo@kairon.io)</span>
+                  </button>
+                </div>
+
                 {/* Card Schematic: Telemetry Risk Trajectory */}
                 <div className="fieldnote-schematic-box">
                   <div className="schematic-labels">
@@ -938,21 +957,49 @@ function AuthScreen({
               {registeredAccounts.length > 0 ? (
                 <div className="google-accounts-stack">
                   {registeredAccounts.map(acc => (
-                    <button
-                      key={acc.id}
-                      type="button"
-                      className="google-account-tile"
-                      onClick={() => handleSelectGoogleAccount(acc)}
-                    >
-                      <div className="google-avatar-circle">
-                        <span>{(acc.name.slice(0, 1) || 'U').toUpperCase()}</span>
-                      </div>
-                      <div className="google-tile-meta">
-                        <strong className="google-tile-name">{acc.name}</strong>
-                        <span className="google-tile-email">{acc.email}</span>
-                      </div>
-                      <span className="google-tile-ws">{acc.workspaceName}</span>
-                    </button>
+                    <div key={acc.id} style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%' }}>
+                      <button
+                        type="button"
+                        className="google-account-tile"
+                        onClick={() => handleSelectGoogleAccount(acc)}
+                        style={{ flex: 1 }}
+                      >
+                        <div className="google-avatar-circle">
+                          <span>{(acc.name.slice(0, 1) || 'U').toUpperCase()}</span>
+                        </div>
+                        <div className="google-tile-meta">
+                          <strong className="google-tile-name">{acc.name}</strong>
+                          <span className="google-tile-email">{acc.email}</span>
+                        </div>
+                        <span className="google-tile-ws">{acc.workspaceName}</span>
+                      </button>
+                      <button
+                        type="button"
+                        style={{
+                          background: 'rgba(239, 68, 68, 0.1)',
+                          border: '1px solid rgba(239, 68, 68, 0.3)',
+                          color: '#ef4444',
+                          borderRadius: 8,
+                          padding: '10px 12px',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          transition: 'all 0.2s ease'
+                        }}
+                        title={`Remove account ${acc.email}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (window.confirm(`Permanently remove account "${acc.email}"?`)) {
+                            deleteRegisteredUser(acc.email);
+                            setRegisteredAccounts(getRegisteredUsers());
+                            showToast(`Account "${acc.email}" removed`, 'info');
+                          }
+                        }}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   ))}
                 </div>
               ) : null}
@@ -3428,11 +3475,13 @@ function Reviews({
 function Profile({
   setPage,
   currentUser,
-  workspaceAccounts
+  workspaceAccounts,
+  onSignOut
 }: {
   setPage: (page: Page) => void;
   currentUser: UserIdentity;
   workspaceAccounts: ScoredAccountRecord[];
+  onSignOut?: () => void;
 }) {
   const locInfo = getUserLocationAndTime();
 
@@ -3457,9 +3506,25 @@ function Profile({
             <span><Clock3 size={13} /> Active session</span>
           </div>
         </div>
-        <button className="secondary-button" onClick={() => setPage('settings')}>
-          <Settings size={15} /> Workspace settings
-        </button>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          <button className="secondary-button" onClick={() => setPage('settings')}>
+            <Settings size={15} /> Workspace settings
+          </button>
+          <button
+            type="button"
+            className="secondary-button"
+            style={{ borderColor: '#ef4444', color: '#dc2626', background: '#ffffff' }}
+            onClick={() => {
+              if (window.confirm(`Are you sure you want to remove demo account "${currentUser.email}"? You will be signed out.`)) {
+                deleteRegisteredUser(currentUser.email);
+                onSignOut?.();
+              }
+            }}
+            title="Remove this account"
+          >
+            <Trash2 size={14} /> Remove Account
+          </button>
+        </div>
       </section>
       <div className="profile-grid">
         <section className="panel detail-panel">
@@ -3510,13 +3575,15 @@ function SettingsPage({
   onUpdateWorkspaceName,
   onUpdateUsername,
   theme,
-  onToggleTheme
+  onToggleTheme,
+  onSignOut
 }: {
   currentUser: UserIdentity;
   onUpdateWorkspaceName: (newName: string) => void;
   onUpdateUsername: (newName: string) => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
+  onSignOut?: () => void;
 }) {
   const [tab, setTab] = useState<'workspace' | 'notifications' | 'security' | 'integrations'>('workspace');
   const [workspaceInput, setWorkspaceInput] = useState(currentUser.workspaceName);
@@ -3664,6 +3731,26 @@ function SettingsPage({
                     <p style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>Clean, human-designed Canva studio aesthetic.</p>
                   </div>
                 </div>
+              </div>
+
+              {/* Danger Zone: Account Deletion */}
+              <div style={{ marginTop: '32px', paddingTop: '24px', borderTop: '1.5px solid #dfceb7' }}>
+                <span className="eyebrow" style={{ color: '#dc2626' }}>Danger Zone</span>
+                <h3 style={{ marginTop: '6px', color: '#991b1b' }}>Remove Demo Account</h3>
+                <p style={{ color: '#4b6b5e' }}>Permanently remove this demo account from this device. You will be signed out back to the sign-in page.</p>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  style={{ borderColor: '#ef4444', color: '#dc2626', background: '#ffffff', marginTop: '12px' }}
+                  onClick={() => {
+                    if (window.confirm(`Are you sure you want to permanently remove the account "${currentUser.email}"?`)) {
+                      deleteRegisteredUser(currentUser.email);
+                      onSignOut?.();
+                    }
+                  }}
+                >
+                  <Trash2 size={14} /> Remove Account ({currentUser.email})
+                </button>
               </div>
             </div>
           )}
@@ -4186,8 +4273,8 @@ function KaironAppInner() {
         : page === 'customers' ? <Customers batch={batch} setBatch={setBatch} workspaceAccounts={workspaceAccounts} onOpenScorer={handleOpenScorerForAccount} onOpenWhatIf={handleOpenWhatIfForAccount} onRefreshWorkspace={() => setWorkspaceAccounts(loadWorkspaceAccounts())} />
           : page === 'reviews' ? <Reviews currentUser={currentUser} accounts={reviewAccounts} setAccounts={setReviewAccounts} setPage={setPage} />
             : page === 'model' ? <ModelDiagnostics batch={batch} workspaceAccounts={workspaceAccounts} setPage={setPage} />
-              : page === 'profile' ? <Profile setPage={setPage} currentUser={currentUser} workspaceAccounts={workspaceAccounts} />
-                : <SettingsPage currentUser={currentUser} onUpdateWorkspaceName={handleUpdateWorkspaceName} onUpdateUsername={handleUpdateUsername} theme={theme} onToggleTheme={toggleTheme} />;
+              : page === 'profile' ? <Profile setPage={setPage} currentUser={currentUser} workspaceAccounts={workspaceAccounts} onSignOut={logout} />
+                : <SettingsPage currentUser={currentUser} onUpdateWorkspaceName={handleUpdateWorkspaceName} onUpdateUsername={handleUpdateUsername} theme={theme} onToggleTheme={toggleTheme} onSignOut={logout} />;
 
   return (
     <div className="product-app" data-theme={theme}>
