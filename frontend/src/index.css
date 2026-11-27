@@ -7706,14 +7706,25 @@ html, body, #root, .product-app, .auth-page, .topbar {
 
 
 /* ==========================================================================
-   PAGE 2 AFTER LOGIN: DEEP FOREST GREEN + SAND BEIGE + BIT OF PURPLE
-   Matches the exact aesthetic from the login screenshot:
-   - Outer Background & Canvas: Deep Forest Green (#091512 / #0a1814)
-   - App Sidebar: Deepest Forest Green (#06100e) with Sand Beige text
-   - Topbar: Deep Forest Green (#0a1814) with Sand Beige borders (rgba(227, 216, 200, 0.14))
-   - Cards & Panels: Deep Forest Green (#0d241c) with Sand Beige typography (#faf6f0)
-   - Primary Buttons: Forest Emerald (#10b981)
-   - Subtle Accent: Small hit of Electric Purple (#a855f7)
+   PAGE 2 AFTER LOGIN: THE ARCHITECTURAL SAND BEIGE COCKPIT WORKSPACE
+   Institutional FinTech System - Strictly 3-Color Hierarchy:
+   1. Outer Canvas / Shell: Deep Obsidian Forest Green (#07130f / #050e0b)
+   2. Workspace Cockpit Stage (.page-content): 
+      - Sand Beige Architectural Stage:
+        linear-gradient(145deg, #f8f3ec 0%, #ede3d3 45%, #e7dac6 75%, #dfceb7 100%)
+      - Bounded by 2px Solid Forest Green Border (#164e3f)
+      - Ambient elevation & soft interior highlight
+   3. Interior Component Surfaces:
+      - Crisp Institutional Sand/White (#ffffff / #faf6f0)
+      - Crisp 1.5px borders (#dfceb7 / #164e3f)
+      - 8px / 12px / 14px engineered radii (NO loopy 99px vibe-coded pills)
+   4. Typography:
+      - Primary Headings & Numbers: Rich Forest Green (#0d2e23 / #133e31) in Fraunces Serif
+      - Labels & Telemetry: IBM Plex Mono in Forest Green (#164e3f / #1b4d3e)
+      - Tabular Numerals: font-variant-numeric: tabular-nums
+   5. Interactive Triggers:
+      - Primary Action Buttons: Surgical Electric Purple (linear-gradient(135deg, #9333ea, #7e22ce))
+      - Secondary Buttons: Crisp Sand/White with 1.5px Forest Green Border (#164e3f)
    ========================================================================== */
 
 /* ── 1. App Shell: Deep Forest Green Canvas & Responsive Layout ── */
@@ -7721,8 +7732,8 @@ html, body, #root, .product-app, .auth-page, .topbar {
   min-height: 100vh !important;
   background-color: #07130f !important;
   background-image: 
-    radial-gradient(ellipse 90% 65% at 50% -15%, rgba(168, 85, 247, 0.08), transparent 70%),
-    radial-gradient(ellipse 70% 50% at 90% 25%, rgba(17, 45, 35, 0.45), transparent 60%),
+    radial-gradient(ellipse 90% 65% at 50% -15%, rgba(147, 51, 234, 0.08), transparent 70%),
+    radial-gradient(ellipse 70% 50% at 90% 25%, rgba(22, 78, 63, 0.4), transparent 60%),
     radial-gradient(circle at 10% 80%, rgba(13, 36, 28, 0.65), transparent 50%) !important;
   color: #faf6f0 !important;
   font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
@@ -7732,19 +7743,30 @@ html, body, #root, .product-app, .auth-page, .topbar {
   background-color: transparent !important;
   color: #faf6f0 !important;
   min-height: 100vh !important;
+  display: flex !important;
+  flex-direction: column !important;
 }
 
+/* ── 2. The Central Workspace Cockpit Canvas ── */
 .page-content {
-  max-width: 1480px !important;
-  margin: 0 auto !important;
-  padding: 32px 36px 56px !important;
+  max-width: 1520px !important;
+  margin: 28px auto 60px !important;
+  padding: 40px 48px 56px !important;
+  background: linear-gradient(145deg, #f8f3ec 0%, #ede3d3 45%, #e7dac6 75%, #dfceb7 100%) !important;
+  border-radius: 28px !important;
+  border: 2px solid #164e3f !important;
+  box-shadow: 0 32px 80px rgba(10, 30, 22, 0.22), 0 0 35px rgba(22, 78, 63, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+  color: #133e31 !important;
+  position: relative !important;
+  width: calc(100% - 64px) !important;
+  box-sizing: border-box !important;
 }
 
-/* ── 2. Sidebar: Deepest Obsidian Pine ── */
+/* ── 3. Sidebar: Obsidian Pine with Forest Green Bounding ── */
 .app-sidebar {
   background: #050e0b !important;
-  border-right: 1px solid rgba(244, 239, 230, 0.09) !important;
-  box-shadow: 6px 0 28px rgba(0, 0, 0, 0.5) !important;
+  border-right: 1.5px solid #164e3f !important;
+  box-shadow: 8px 0 32px rgba(0, 0, 0, 0.45) !important;
   color: #faf6f0 !important;
 }
 
@@ -7761,30 +7783,30 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .sidebar-toggle:hover {
-  color: #c084fc !important;
+  color: #a855f7 !important;
   transform: scale(1.08) !important;
 }
 
-/* Workspace Switcher in Sidebar */
 .workspace-switcher {
   background: rgba(244, 239, 230, 0.04) !important;
-  border: 1px solid rgba(244, 239, 230, 0.12) !important;
-  border-radius: 12px !important;
+  border: 1px solid rgba(22, 78, 63, 0.6) !important;
+  border-radius: 10px !important;
   padding: 10px 12px !important;
   color: #faf6f0 !important;
   transition: all 0.2s ease !important;
 }
 
 .workspace-switcher:hover {
-  background: rgba(244, 239, 230, 0.07) !important;
-  border-color: rgba(192, 132, 252, 0.35) !important;
+  background: rgba(22, 78, 63, 0.2) !important;
+  border-color: #164e3f !important;
 }
 
 .workspace-avatar {
   background: #0d241c !important;
   color: #ede4d4 !important;
-  border: 1px solid rgba(192, 132, 252, 0.3) !important;
+  border: 1px solid #164e3f !important;
   font-weight: 700 !important;
+  border-radius: 6px !important;
 }
 
 .workspace-switcher b {
@@ -7798,20 +7820,21 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .nav-label {
-  color: rgba(244, 239, 230, 0.42) !important;
+  color: #8c9c94 !important;
   font-family: 'IBM Plex Mono', monospace !important;
-  font-size: 9px !important;
-  letter-spacing: 0.14em !important;
+  font-size: 9.5px !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+  font-weight: 700 !important;
 }
 
-/* Sidebar Nav Items */
 .side-nav-item {
   color: #c2d1c9 !important;
-  font-size: 12.5px !important;
+  font-size: 13px !important;
   font-weight: 600 !important;
-  border-radius: 10px !important;
+  border-radius: 8px !important;
   padding: 10px 14px !important;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition: all 0.2s ease !important;
   cursor: pointer !important;
   background: transparent !important;
   border: 1px solid transparent !important;
@@ -7823,8 +7846,8 @@ html, body, #root, .product-app, .auth-page, .topbar {
 
 .side-nav-item:hover {
   color: #faf6f0 !important;
-  background: rgba(244, 239, 230, 0.06) !important;
-  border-color: rgba(244, 239, 230, 0.08) !important;
+  background: rgba(22, 78, 63, 0.25) !important;
+  border-color: rgba(22, 78, 63, 0.5) !important;
 }
 
 .side-nav-item svg {
@@ -7833,15 +7856,15 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .side-nav-item:hover svg {
-  color: #c084fc !important;
+  color: #a855f7 !important;
 }
 
 .side-nav-item.active {
   color: #ffffff !important;
-  background: rgba(168, 85, 247, 0.14) !important;
-  border: 1px solid rgba(192, 132, 252, 0.35) !important;
+  background: rgba(147, 51, 234, 0.18) !important;
+  border: 1px solid rgba(168, 85, 247, 0.45) !important;
   font-weight: 700 !important;
-  box-shadow: 0 4px 18px rgba(168, 85, 247, 0.15) !important;
+  box-shadow: 0 4px 16px rgba(147, 51, 234, 0.2) !important;
 }
 
 .side-nav-item.active svg {
@@ -7849,22 +7872,23 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .side-nav-item.active::before {
-  background: #c084fc !important;
-  box-shadow: 0 0 10px #a855f7 !important;
+  background: #a855f7 !important;
+  box-shadow: 0 0 10px #9333ea !important;
+  border-radius: 2px !important;
 }
 
 .nav-count {
-  background: rgba(168, 85, 247, 0.22) !important;
+  background: rgba(147, 51, 234, 0.25) !important;
   color: #c084fc !important;
-  border: 1px solid rgba(168, 85, 247, 0.4) !important;
+  border: 1px solid rgba(168, 85, 247, 0.45) !important;
+  border-radius: 6px !important;
   font-weight: 700 !important;
 }
 
-/* Sidebar Bottom Profile */
 .profile-mini {
   background: rgba(244, 239, 230, 0.04) !important;
-  border: 1px solid rgba(244, 239, 230, 0.1) !important;
-  border-radius: 14px !important;
+  border: 1px solid rgba(22, 78, 63, 0.5) !important;
+  border-radius: 10px !important;
   padding: 10px 12px !important;
 }
 
@@ -7881,14 +7905,15 @@ html, body, #root, .product-app, .auth-page, .topbar {
 .user-avatar {
   background: linear-gradient(135deg, #0d241c, #133328) !important;
   color: #faf6f0 !important;
-  border: 1.5px solid rgba(192, 132, 252, 0.4) !important;
+  border: 1.5px solid #164e3f !important;
+  border-radius: 6px !important;
   font-weight: 700 !important;
 }
 
-/* ── 3. Topbar: Deep Forest Green Glass ── */
+/* ── 4. Topbar: Deep Forest Green Glass with Crisp Green Border ── */
 .topbar {
-  background: rgba(7, 19, 15, 0.94) !important;
-  border-bottom: 1px solid rgba(244, 239, 230, 0.09) !important;
+  background: rgba(7, 19, 15, 0.96) !important;
+  border-bottom: 1.5px solid #164e3f !important;
   backdrop-filter: blur(20px) !important;
   -webkit-backdrop-filter: blur(20px) !important;
   padding: 16px 36px !important;
@@ -7907,35 +7932,37 @@ html, body, #root, .product-app, .auth-page, .topbar {
 .breadcrumb {
   color: #ede4d4 !important;
   font-family: 'IBM Plex Mono', monospace !important;
-  font-size: 10px !important;
-  opacity: 0.8 !important;
+  font-size: 10.5px !important;
+  opacity: 0.85 !important;
 }
 
 .topbar-center-telemetry .telemetry-pill {
-  background: #0d241c !important;
-  border: 1px solid rgba(244, 239, 230, 0.12) !important;
-  border-radius: 99px !important;
+  background: #0c2019 !important;
+  border: 1.5px solid #164e3f !important;
+  border-radius: 8px !important;
   padding: 6px 14px !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 8px !important;
   font-size: 11px !important;
   color: #ede4d4 !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-weight: 600 !important;
 }
 
 .radar-ping-dot {
   width: 7px !important;
   height: 7px !important;
   border-radius: 50% !important;
-  background: #c084fc !important;
+  background: #9333ea !important;
   box-shadow: 0 0 10px #a855f7 !important;
   display: inline-block !important;
 }
 
 .cmd-trigger-btn {
   background: rgba(244, 239, 230, 0.05) !important;
-  border: 1px solid rgba(244, 239, 230, 0.14) !important;
-  border-radius: 99px !important;
+  border: 1px solid #164e3f !important;
+  border-radius: 8px !important;
   color: #ede4d4 !important;
   padding: 7px 14px !important;
   font-size: 12px !important;
@@ -7947,8 +7974,8 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .cmd-trigger-btn:hover {
-  background: rgba(244, 239, 230, 0.1) !important;
-  border-color: rgba(192, 132, 252, 0.4) !important;
+  background: rgba(22, 78, 63, 0.3) !important;
+  border-color: #22c55e !important;
   color: #faf6f0 !important;
 }
 
@@ -7962,9 +7989,9 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .ai-mode-toggle {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.18) 0%, rgba(147, 51, 234, 0.1) 100%) !important;
-  border: 1px solid rgba(192, 132, 252, 0.35) !important;
-  border-radius: 99px !important;
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.2) 0%, rgba(126, 34, 206, 0.12) 100%) !important;
+  border: 1px solid rgba(168, 85, 247, 0.4) !important;
+  border-radius: 8px !important;
   color: #faf6f0 !important;
   padding: 7px 15px !important;
   font-size: 12px !important;
@@ -7977,9 +8004,9 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .ai-mode-toggle:hover {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.3) 0%, rgba(147, 51, 234, 0.2) 100%) !important;
-  border-color: #c084fc !important;
-  box-shadow: 0 4px 18px rgba(168, 85, 247, 0.25) !important;
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.32) 0%, rgba(126, 34, 206, 0.2) 100%) !important;
+  border-color: #a855f7 !important;
+  box-shadow: 0 4px 18px rgba(147, 51, 234, 0.3) !important;
   transform: translateY(-1px) !important;
 }
 
@@ -7987,14 +8014,14 @@ html, body, #root, .product-app, .auth-page, .topbar {
   width: 5px !important;
   height: 5px !important;
   border-radius: 50% !important;
-  background: #c084fc !important;
+  background: #a855f7 !important;
   box-shadow: 0 0 6px #c084fc !important;
 }
 
 .topbar-signout-btn {
-  background: rgba(244, 239, 230, 0.06) !important;
-  border: 1px solid rgba(244, 239, 230, 0.15) !important;
-  border-radius: 99px !important;
+  background: rgba(244, 239, 230, 0.05) !important;
+  border: 1px solid #164e3f !important;
+  border-radius: 8px !important;
   color: #ede4d4 !important;
   padding: 6px 14px !important;
   font-size: 11.5px !important;
@@ -8007,62 +8034,73 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .topbar-signout-btn:hover {
-  background: rgba(239, 68, 68, 0.16) !important;
-  border-color: rgba(239, 68, 68, 0.4) !important;
+  background: rgba(239, 68, 68, 0.18) !important;
+  border-color: #ef4444 !important;
   color: #fca5a5 !important;
 }
 
-/* ── 4. Page Intro & Buttons ── */
+/* ── 5. Page Intro Typography: Deep Forest Green in Sand Cockpit ── */
 .page-intro {
   display: flex !important;
   align-items: flex-end !important;
   justify-content: space-between !important;
   gap: 24px !important;
-  margin-bottom: 24px !important;
+  margin-bottom: 28px !important;
+  padding-bottom: 20px !important;
+  border-bottom: 1.5px solid #dfceb7 !important;
 }
 
 .page-intro h2 {
-  font-family: 'Fraunces', serif !important;
-  font-size: 32px !important;
+  font-family: 'Fraunces', Georgia, serif !important;
+  font-size: 34px !important;
   font-weight: 700 !important;
-  color: #faf6f0 !important;
-  letter-spacing: -0.025em !important;
+  color: #0d2e23 !important;
+  letter-spacing: -0.03em !important;
   margin-top: 6px !important;
+  line-height: 1.15 !important;
 }
 
-.auth-dynamic-tagline {
-  color: #ede4d4 !important;
-  font-size: 13.5px !important;
-  opacity: 0.88 !important;
+.auth-dynamic-tagline,
+.page-intro p {
+  color: #245242 !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  line-height: 1.5 !important;
+  margin-top: 4px !important;
 }
 
+.eyebrow,
 .auth-session-eyebrow-row .eyebrow {
-  color: #c084fc !important;
+  color: #164e3f !important;
   font-family: 'IBM Plex Mono', monospace !important;
-  font-size: 10px !important;
-  letter-spacing: 0.08em !important;
-  font-weight: 600 !important;
+  font-size: 11px !important;
+  letter-spacing: 0.1em !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
 }
 
 .auth-location-badge {
-  background: #0d241c !important;
-  border: 1px solid rgba(244, 239, 230, 0.14) !important;
-  color: #ede4d4 !important;
-  border-radius: 99px !important;
-  padding: 3px 11px !important;
-  font-size: 10.5px !important;
+  background: #ede4d4 !important;
+  border: 1px solid #dfceb7 !important;
+  color: #133e31 !important;
+  border-radius: 6px !important;
+  padding: 4px 12px !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
 }
 
+/* ── 6. Primary and Secondary Action Buttons: Engineered & Authoritative ── */
 .primary-button {
-  background: linear-gradient(135deg, #a855f7 0%, #7e22ce 100%) !important;
+  background: linear-gradient(135deg, #9333ea 0%, #7e22ce 100%) !important;
   color: #ffffff !important;
-  border: 1px solid rgba(192, 132, 252, 0.4) !important;
-  border-radius: 99px !important;
-  padding: 9px 20px !important;
+  border: 1px solid #a855f7 !important;
+  border-radius: 8px !important;
+  padding: 10px 22px !important;
   font-size: 13px !important;
   font-weight: 700 !important;
   cursor: pointer !important;
-  box-shadow: 0 4px 18px rgba(168, 85, 247, 0.35) !important;
+  box-shadow: 0 4px 14px rgba(147, 51, 234, 0.3) !important;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -8070,156 +8108,228 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .primary-button:hover {
-  background: linear-gradient(135deg, #c084fc 0%, #9333ea 100%) !important;
+  background: linear-gradient(135deg, #a855f7 0%, #6b21a8 100%) !important;
   color: #ffffff !important;
-  box-shadow: 0 8px 26px rgba(168, 85, 247, 0.5) !important;
+  box-shadow: 0 6px 20px rgba(147, 51, 234, 0.45) !important;
   transform: translateY(-1.5px) !important;
 }
 
 .secondary-button {
-  background: rgba(244, 239, 230, 0.08) !important;
-  border: 1px solid rgba(244, 239, 230, 0.18) !important;
-  border-radius: 99px !important;
-  padding: 8px 16px !important;
-  color: #faf6f0 !important;
-  font-size: 12px !important;
+  background: #ffffff !important;
+  border: 1.5px solid #164e3f !important;
+  border-radius: 8px !important;
+  padding: 9px 18px !important;
+  color: #133e31 !important;
+  font-size: 12.5px !important;
   font-weight: 600 !important;
   cursor: pointer !important;
   transition: all 0.2s ease !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 7px !important;
+  box-shadow: 0 2px 6px rgba(19, 62, 49, 0.05) !important;
 }
 
 .secondary-button:hover {
-  background: rgba(244, 239, 230, 0.14) !important;
-  border-color: rgba(192, 132, 252, 0.4) !important;
-  color: #ffffff !important;
+  background: #f5eee1 !important;
+  border-color: #0d2e23 !important;
+  color: #0d2e23 !important;
   transform: translateY(-1px) !important;
+  box-shadow: 0 4px 12px rgba(19, 62, 49, 0.1) !important;
 }
 
-/* Quick Action Bar */
+/* ── 7. Quick Action Bar: Structured FinTech Dock ── */
 .quick-action-bar {
-  background: #0d241c !important;
-  border: 1px solid rgba(244, 239, 230, 0.13) !important;
-  border-radius: 14px !important;
-  padding: 11px 18px !important;
+  background: #ede4d4 !important;
+  border: 1.5px solid #dfceb7 !important;
+  border-radius: 12px !important;
+  padding: 12px 20px !important;
   display: flex !important;
   align-items: center !important;
   gap: 12px !important;
-  margin-bottom: 24px !important;
+  margin-bottom: 28px !important;
   flex-wrap: wrap !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25) !important;
+  box-shadow: 0 2px 8px rgba(19, 62, 49, 0.04) !important;
 }
 
 .quick-action-label {
   font-family: 'IBM Plex Mono', monospace !important;
-  font-size: 10.5px !important;
+  font-size: 11px !important;
   font-weight: 700 !important;
-  color: #ede4d4 !important;
+  color: #133e31 !important;
   letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 6px !important;
 }
 
 .quick-action-btn {
-  background: #07130f !important;
-  border: 1px solid rgba(244, 239, 230, 0.14) !important;
-  border-radius: 99px !important;
-  padding: 7px 15px !important;
-  color: #faf6f0 !important;
-  font-size: 12px !important;
+  background: #ffffff !important;
+  border: 1.5px solid #164e3f !important;
+  border-radius: 8px !important;
+  padding: 8px 16px !important;
+  color: #133e31 !important;
+  font-size: 12.5px !important;
   font-weight: 600 !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 7px !important;
   cursor: pointer !important;
   transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  box-shadow: 0 2px 4px rgba(19, 62, 49, 0.04) !important;
 }
 
 .quick-action-btn:hover {
-  background: rgba(168, 85, 247, 0.18) !important;
+  background: #164e3f !important;
   color: #ffffff !important;
-  border-color: #c084fc !important;
-  box-shadow: 0 4px 16px rgba(168, 85, 247, 0.25) !important;
+  border-color: #164e3f !important;
+  box-shadow: 0 4px 12px rgba(22, 78, 63, 0.22) !important;
   transform: translateY(-1px) !important;
 }
 
 .cmd-pill {
-  background: rgba(244, 239, 230, 0.12) !important;
-  color: #ede4d4 !important;
-  font-size: 9.5px !important;
+  background: #f4eee2 !important;
+  color: #164e3f !important;
+  font-size: 10px !important;
   font-weight: 700 !important;
-  padding: 1px 6px !important;
+  padding: 2px 6px !important;
+  border: 1px solid #dfceb7 !important;
   border-radius: 4px !important;
+  font-family: 'IBM Plex Mono', monospace !important;
 }
 
-/* ── 5. Today's Focus Priority Queue (Deep Forest Green Card) ── */
+/* ── 8. Metric Cards: Crisp Institutional FinTech Grid ── */
+.metric-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, 1fr) !important;
+  gap: 16px !important;
+  margin-bottom: 28px !important;
+}
+
+.metric-card {
+  background: #ffffff !important;
+  border: 1.5px solid #dfceb7 !important;
+  border-radius: 14px !important;
+  padding: 22px 24px !important;
+  box-shadow: 0 4px 16px rgba(19, 62, 49, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+  color: #133e31 !important;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  position: relative !important;
+}
+
+.metric-card:hover {
+  border-color: #164e3f !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 10px 28px rgba(19, 62, 49, 0.12), 0 0 15px rgba(22, 78, 63, 0.15) !important;
+}
+
+.metric-top {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  color: #164e3f !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+
+.metric-card strong {
+  display: block !important;
+  font-family: 'Fraunces', Georgia, serif !important;
+  font-size: 30px !important;
+  font-weight: 700 !important;
+  color: #0d2e23 !important;
+  margin: 12px 0 6px !important;
+  line-height: 1 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.metric-bottom {
+  font-size: 12px !important;
+  color: #4b6b5e !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+/* ── 9. Today's Focus Priority Retention Queue ── */
 .todays-focus-hero {
-  background: #0d241c !important;
-  border: 1px solid rgba(244, 239, 230, 0.14) !important;
-  border-radius: 20px !important;
-  padding: 26px !important;
-  margin-bottom: 24px !important;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35) !important;
-  color: #faf6f0 !important;
+  background: #f4eee2 !important;
+  border: 1.5px solid #164e3f !important;
+  border-radius: 18px !important;
+  padding: 28px !important;
+  margin-bottom: 28px !important;
+  box-shadow: 0 8px 24px rgba(19, 62, 49, 0.06) !important;
+  color: #133e31 !important;
+}
+
+.todays-focus-hero h3 {
+  font-family: 'Fraunces', Georgia, serif !important;
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  color: #0d2e23 !important;
+  margin: 4px 0 !important;
 }
 
 .todays-focus-grid {
   display: grid !important;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)) !important;
   gap: 16px !important;
-  margin-top: 18px !important;
+  margin-top: 20px !important;
 }
 
 .focus-account-card {
-  background: #07130f !important;
-  border: 1px solid rgba(244, 239, 230, 0.12) !important;
-  border-radius: 14px !important;
-  padding: 18px 20px !important;
-  color: #faf6f0 !important;
+  background: #ffffff !important;
+  border: 1.5px solid #dfceb7 !important;
+  border-radius: 12px !important;
+  padding: 20px 22px !important;
+  color: #133e31 !important;
+  box-shadow: 0 3px 12px rgba(19, 62, 49, 0.04) !important;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 .focus-account-card:hover {
-  border-color: #c084fc !important;
+  border-color: #164e3f !important;
   transform: translateY(-2px) !important;
-  box-shadow: 0 10px 28px rgba(168, 85, 247, 0.18) !important;
+  box-shadow: 0 8px 24px rgba(22, 78, 63, 0.12) !important;
 }
 
 .focus-account-name {
-  color: #faf6f0 !important;
-  font-family: 'Fraunces', serif !important;
-  font-size: 16.5px !important;
+  color: #0d2e23 !important;
+  font-family: 'Fraunces', Georgia, serif !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
 }
 
 .focus-account-id {
-  color: #8c9c94 !important;
+  color: #5c7b6f !important;
   font-family: 'IBM Plex Mono', monospace !important;
-  font-size: 10px !important;
+  font-size: 11px !important;
 }
 
 .focus-card-reason p {
-  color: #ede4d4 !important;
-  font-size: 12px !important;
-  line-height: 1.45 !important;
+  color: #1b4d3e !important;
+  font-size: 12.5px !important;
+  line-height: 1.5 !important;
 }
 
 .focus-step-box {
-  background: rgba(168, 85, 247, 0.1) !important;
-  border: 1px solid rgba(168, 85, 247, 0.25) !important;
+  background: #faf6f0 !important;
+  border: 1px solid #dfceb7 !important;
   border-radius: 8px !important;
-  padding: 9px 13px !important;
-  color: #faf6f0 !important;
-  font-size: 12px !important;
+  padding: 10px 14px !important;
+  color: #133e31 !important;
+  font-size: 12.5px !important;
   display: flex !important;
   align-items: center !important;
   gap: 8px !important;
 }
 
 .focus-step-arrow {
-  color: #c084fc !important;
+  color: #9333ea !important;
   flex-shrink: 0 !important;
 }
 
@@ -8231,353 +8341,394 @@ html, body, #root, .product-app, .auth-page, .topbar {
 }
 
 .focus-count-tag {
-  background: rgba(168, 85, 247, 0.15) !important;
-  color: #c084fc !important;
-  border: 1px solid rgba(168, 85, 247, 0.3) !important;
-  border-radius: 99px !important;
+  background: rgba(147, 51, 234, 0.1) !important;
+  color: #7e22ce !important;
+  border: 1px solid rgba(147, 51, 234, 0.25) !important;
+  border-radius: 6px !important;
   padding: 4px 12px !important;
   font-size: 11px !important;
   font-family: 'IBM Plex Mono', monospace !important;
-  font-weight: 600 !important;
-}
-
-/* ── 6. Metric Cards: Deep Forest Green Surface & Sand Beige Type ── */
-.metric-grid {
-  display: grid !important;
-  grid-template-columns: repeat(4, 1fr) !important;
-  gap: 16px !important;
-  margin-bottom: 24px !important;
-}
-
-.metric-card {
-  background: #0d241c !important;
-  border: 1px solid rgba(244, 239, 230, 0.14) !important;
-  border-radius: 16px !important;
-  padding: 22px 24px !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28) !important;
-  color: #faf6f0 !important;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
-}
-
-.metric-card:hover {
-  border-color: #c084fc !important;
-  transform: translateY(-2px) !important;
-  box-shadow: 0 12px 32px rgba(168, 85, 247, 0.18) !important;
-}
-
-.metric-top {
-  display: flex !important;
-  justify-content: space-between !important;
-  align-items: center !important;
-  color: #ede4d4 !important;
-  font-family: 'IBM Plex Mono', monospace !important;
-  font-size: 10px !important;
   font-weight: 700 !important;
-  letter-spacing: 0.06em !important;
 }
 
-.metric-card strong {
-  display: block !important;
-  font-family: 'Fraunces', serif !important;
-  font-size: 28px !important;
-  font-weight: 700 !important;
-  color: #faf6f0 !important;
-  margin: 12px 0 6px !important;
-  line-height: 1 !important;
-}
-
-.metric-bottom {
-  font-size: 11.5px !important;
-  color: #8c9c94 !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-}
-
-/* ── 7. Lower Grid: Panels & Charts ── */
+/* ── 10. Lower Dashboard Grid & Panels ── */
 .dashboard-grid {
   display: grid !important;
   grid-template-columns: 1.25fr 0.75fr !important;
-  gap: 16px !important;
+  gap: 20px !important;
 }
 
 .panel {
-  background: #0d241c !important;
-  border: 1px solid rgba(244, 239, 230, 0.14) !important;
-  border-radius: 18px !important;
-  padding: 24px !important;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35) !important;
-  color: #faf6f0 !important;
+  background: #ffffff !important;
+  border: 1.5px solid #dfceb7 !important;
+  border-radius: 16px !important;
+  padding: 26px !important;
+  box-shadow: 0 4px 18px rgba(19, 62, 49, 0.05) !important;
+  color: #133e31 !important;
 }
 
 .panel-heading h3 {
-  font-family: 'Fraunces', serif !important;
-  font-size: 19px !important;
+  font-family: 'Fraunces', Georgia, serif !important;
+  font-size: 20px !important;
   font-weight: 700 !important;
-  color: #faf6f0 !important;
+  color: #0d2e23 !important;
   margin-top: 4px !important;
 }
 
 .panel-heading .eyebrow {
-  color: #c084fc !important;
+  color: #164e3f !important;
   font-family: 'IBM Plex Mono', monospace !important;
-  font-size: 9.5px !important;
+  font-size: 10.5px !important;
   letter-spacing: 0.08em !important;
+  font-weight: 700 !important;
 }
 
 .chart-legend {
-  color: #ede4d4 !important;
+  color: #1b4d3e !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 11px !important;
 }
 
 .chart-y span,
 .chart-x span {
-  color: #8c9c94 !important;
+  color: #5c7b6f !important;
   font-family: 'IBM Plex Mono', monospace !important;
-  font-size: 10px !important;
+  font-size: 10.5px !important;
 }
 
-/* Purple Highlights */
-.action-icon.gold {
-  background: rgba(168, 85, 247, 0.15) !important;
-  color: #c084fc !important;
-}
-
+.action-icon.gold,
 .action-icon.teal {
-  background: rgba(168, 85, 247, 0.15) !important;
-  color: #c084fc !important;
+  background: rgba(147, 51, 234, 0.12) !important;
+  color: #7e22ce !important;
+  border-radius: 6px !important;
 }
 
-/* ── 8. Subpages: Scorer, What-If, Cohorts, Reviews, Diagnostics, Settings ── */
-
-/* Scorer Page */
+/* ── 11. Scorer Page ── */
 .scorer-form {
-  background: #0d241c !important;
-  border: 1px solid rgba(244, 239, 230, 0.14) !important;
-  border-radius: 18px !important;
+  background: #ffffff !important;
+  border: 1.5px solid #dfceb7 !important;
+  border-radius: 16px !important;
   padding: 28px !important;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35) !important;
-  color: #faf6f0 !important;
+  box-shadow: 0 4px 18px rgba(19, 62, 49, 0.05) !important;
+  color: #133e31 !important;
 }
 
 .step-number {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.25) 0%, rgba(147, 51, 234, 0.12) 100%) !important;
-  color: #c084fc !important;
-  border: 1px solid rgba(192, 132, 252, 0.4) !important;
-  border-radius: 9px !important;
+  background: #164e3f !important;
+  color: #faf6f0 !important;
+  border: none !important;
+  border-radius: 6px !important;
   font-family: 'IBM Plex Mono', monospace !important;
   font-weight: 700 !important;
 }
 
-.input-grid input, .input-grid select {
-  background: #07130f !important;
-  border: 1px solid rgba(244, 239, 230, 0.16) !important;
-  color: #faf6f0 !important;
-  border-radius: 10px !important;
+.input-grid input, 
+.input-grid select,
+.form-group input,
+.form-group select {
+  background: #ffffff !important;
+  border: 1.5px solid #dfceb7 !important;
+  color: #133e31 !important;
+  border-radius: 8px !important;
+  padding: 9px 12px !important;
 }
 
-.input-grid input:focus, .input-grid select:focus {
-  border-color: #c084fc !important;
-  box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.25) !important;
-  background: #0a1b15 !important;
+.input-grid input:focus, 
+.input-grid select:focus,
+.form-group input:focus,
+.form-group select:focus {
+  border-color: #9333ea !important;
+  box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.15) !important;
+  background: #ffffff !important;
 }
 
 .range-field > span {
-  color: #ede4d4 !important;
+  color: #133e31 !important;
 }
 
 .range-field > span b {
-  color: #c084fc !important;
-  background: rgba(168, 85, 247, 0.16) !important;
-  border: 1px solid rgba(168, 85, 247, 0.35) !important;
+  color: #7e22ce !important;
+  background: rgba(147, 51, 234, 0.12) !important;
+  border: 1px solid rgba(147, 51, 234, 0.3) !important;
+  border-radius: 4px !important;
 }
 
 .range-field input[type=range] {
-  accent-color: #c084fc !important;
-  background: #143228 !important;
+  accent-color: #9333ea !important;
+  background: #dfceb7 !important;
 }
 
 .range-scale small {
-  color: #8c9c94 !important;
+  color: #5c7b6f !important;
   font-family: 'IBM Plex Mono', monospace !important;
 }
 
 .toggle.on {
-  background: #a855f7 !important;
-  box-shadow: 0 0 12px rgba(168, 85, 247, 0.5) !important;
+  background: #9333ea !important;
+  box-shadow: 0 0 10px rgba(147, 51, 234, 0.4) !important;
 }
 
 .result-card {
-  background: #0d241c !important;
-  border: 1px solid rgba(244, 239, 230, 0.14) !important;
-  border-radius: 18px !important;
-  color: #faf6f0 !important;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35) !important;
+  background: #faf6f0 !important;
+  border: 1.5px solid #164e3f !important;
+  border-radius: 14px !important;
+  color: #133e31 !important;
+  box-shadow: 0 8px 24px rgba(22, 78, 63, 0.08) !important;
 }
 
 .result-caption h3 {
-  font-family: 'Fraunces', serif !important;
-  color: #faf6f0 !important;
+  font-family: 'Fraunces', Georgia, serif !important;
+  color: #0d2e23 !important;
 }
 
 .result-caption p {
-  color: #ede4d4 !important;
+  color: #245242 !important;
 }
 
 .result-finance {
-  background: #07130f !important;
-  border: 1px solid rgba(244, 239, 230, 0.1) !important;
-  border-radius: 12px !important;
+  background: #ede4d4 !important;
+  border: 1px solid #dfceb7 !important;
+  border-radius: 10px !important;
 }
 
 .result-finance span {
-  color: #8c9c94 !important;
-}
-
-.result-finance b {
-  color: #faf6f0 !important;
-}
-
-.driver-track i.safe {
-  background: #c084fc !important;
-}
-
-/* What-If Page */
-.whatif-account-selector-strip {
-  background: #0d241c !important;
-  border: 1px solid rgba(244, 239, 230, 0.14) !important;
-}
-
-.scenario-form, .comparison-card {
-  background: #0d241c !important;
-  border: 1px solid rgba(244, 239, 230, 0.14) !important;
-  color: #faf6f0 !important;
-}
-
-.protected-revenue {
-  background: rgba(168, 85, 247, 0.14) !important;
-  border: 1px solid rgba(168, 85, 247, 0.35) !important;
-  color: #faf6f0 !important;
-}
-
-/* Cohorts & Customers Page */
-.upload-panel {
-  background: #0d241c !important;
-  border: 2px dashed rgba(244, 239, 230, 0.22) !important;
-  border-radius: 20px !important;
-  color: #faf6f0 !important;
-}
-
-.upload-panel:hover, .upload-panel.dragging {
-  border-color: #c084fc !important;
-  background: rgba(168, 85, 247, 0.08) !important;
-}
-
-.table-panel {
-  background: #0d241c !important;
-  border: 1px solid rgba(244, 239, 230, 0.14) !important;
-  border-radius: 18px !important;
-  color: #faf6f0 !important;
-}
-
-.table-search input {
-  background: #07130f !important;
-  border: 1px solid rgba(244, 239, 230, 0.14) !important;
-  color: #faf6f0 !important;
-}
-
-.tier-chip {
-  background: rgba(244, 239, 230, 0.06) !important;
-  border: 1px solid rgba(244, 239, 230, 0.12) !important;
-  color: #ede4d4 !important;
-}
-
-.tier-chip.active {
-  background: rgba(168, 85, 247, 0.2) !important;
-  border-color: #c084fc !important;
-  color: #ffffff !important;
-  box-shadow: 0 0 12px rgba(168, 85, 247, 0.35) !important;
-}
-
-/* Team Reviews Page */
-.e2ee-pill {
-  background: rgba(168, 85, 247, 0.14) !important;
-  border: 1px solid rgba(168, 85, 247, 0.35) !important;
-  color: #c084fc !important;
-  border-radius: 99px !important;
-}
-
-.review-item {
-  background: #07130f !important;
-  border: 1px solid rgba(244, 239, 230, 0.12) !important;
-}
-
-.review-item:hover {
-  border-color: #c084fc !important;
-}
-
-/* Model Diagnostics Page */
-.portfolio-view-switch {
-  background: #07130f !important;
-  border: 1px solid rgba(244, 239, 230, 0.12) !important;
-  border-radius: 99px !important;
-}
-
-.portfolio-view-switch button.active {
-  background: #faf6f0 !important;
-  color: #07130f !important;
+  color: #4b6b5e !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 11px !important;
   font-weight: 700 !important;
 }
 
+.result-finance b {
+  color: #0d2e23 !important;
+  font-variant-numeric: tabular-nums !important;
+  font-size: 18px !important;
+}
+
+.driver-track {
+  background: #dfceb7 !important;
+  border-radius: 6px !important;
+}
+
+.driver-track i.safe {
+  background: #9333ea !important;
+}
+
+/* ── 12. What-If Page ── */
+.whatif-account-selector-strip {
+  background: #ffffff !important;
+  border: 1.5px solid #dfceb7 !important;
+  border-radius: 12px !important;
+}
+
+.scenario-form, .comparison-card {
+  background: #ffffff !important;
+  border: 1.5px solid #dfceb7 !important;
+  border-radius: 16px !important;
+  color: #133e31 !important;
+}
+
+.protected-revenue {
+  background: #ede4d4 !important;
+  border: 1.5px solid #164e3f !important;
+  border-radius: 12px !important;
+  color: #0d2e23 !important;
+}
+
+/* ── 13. Cohorts & Customers Table Panel ── */
+.upload-panel {
+  background: #faf6f0 !important;
+  border: 2px dashed #164e3f !important;
+  border-radius: 16px !important;
+  color: #133e31 !important;
+  transition: all 0.2s ease !important;
+}
+
+.upload-panel:hover, .upload-panel.dragging {
+  border-color: #9333ea !important;
+  background: #ede4d4 !important;
+}
+
+.table-panel {
+  background: #ffffff !important;
+  border: 1.5px solid #dfceb7 !important;
+  border-radius: 16px !important;
+  color: #133e31 !important;
+  box-shadow: 0 4px 18px rgba(19, 62, 49, 0.05) !important;
+  overflow: hidden !important;
+}
+
+.table-search input {
+  background: #ffffff !important;
+  border: 1.5px solid #dfceb7 !important;
+  border-radius: 8px !important;
+  color: #133e31 !important;
+  padding: 8px 14px !important;
+  font-size: 12.5px !important;
+}
+
+.table-search input:focus {
+  border-color: #9333ea !important;
+  box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.15) !important;
+}
+
+.tier-chip {
+  background: #ede4d4 !important;
+  border: 1px solid #dfceb7 !important;
+  color: #133e31 !important;
+  border-radius: 6px !important;
+  padding: 5px 12px !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+}
+
+.tier-chip.active {
+  background: #9333ea !important;
+  border-color: #9333ea !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 8px rgba(147, 51, 234, 0.3) !important;
+}
+
+.table-panel table {
+  width: 100% !important;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+}
+
+.table-panel th {
+  background: #ede4d4 !important;
+  color: #133e31 !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+  border-bottom: 2px solid #dfceb7 !important;
+  padding: 13px 16px !important;
+}
+
+.table-panel td {
+  border-bottom: 1px solid #ebdccb !important;
+  color: #164e3f !important;
+  font-size: 13px !important;
+  padding: 13px 16px !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.table-panel tr:hover td {
+  background: #faf6f0 !important;
+}
+
+/* ── 14. Team Reviews Page ── */
+.e2ee-pill {
+  background: rgba(147, 51, 234, 0.12) !important;
+  border: 1px solid rgba(147, 51, 234, 0.35) !important;
+  color: #7e22ce !important;
+  border-radius: 6px !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-weight: 700 !important;
+}
+
+.review-item {
+  background: #faf6f0 !important;
+  border: 1.5px solid #dfceb7 !important;
+  border-radius: 12px !important;
+}
+
+.review-item:hover {
+  border-color: #164e3f !important;
+}
+
+/* ── 15. Model Diagnostics Page ── */
+.portfolio-view-switch {
+  background: #ede4d4 !important;
+  border: 1px solid #dfceb7 !important;
+  border-radius: 8px !important;
+}
+
+.portfolio-view-switch button.active {
+  background: #164e3f !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  border-radius: 6px !important;
+}
+
 .diagnostics-panel {
-  background: #0d241c !important;
-  border: 1px solid rgba(244, 239, 230, 0.14) !important;
-  color: #faf6f0 !important;
+  background: #ffffff !important;
+  border: 1.5px solid #dfceb7 !important;
+  border-radius: 14px !important;
+  color: #133e31 !important;
 }
 
 .confusion-matrix strong {
-  background: #07130f !important;
-  border: 1px solid rgba(244, 239, 230, 0.12) !important;
-  color: #faf6f0 !important;
+  background: #ede4d4 !important;
+  border: 1px solid #dfceb7 !important;
+  color: #0d2e23 !important;
+  border-radius: 6px !important;
+}
+
+.importance-track {
+  background: #dfceb7 !important;
+  border-radius: 6px !important;
 }
 
 .importance-track i {
-  background: linear-gradient(90deg, #7e22ce 0%, #c084fc 100%) !important;
+  background: linear-gradient(90deg, #7e22ce 0%, #a855f7 100%) !important;
 }
 
-/* Profile & Settings Page */
+/* ── 16. Profile & Settings Page ── */
 .profile-hero {
-  background: #0d241c !important;
-  border: 1px solid rgba(244, 239, 230, 0.14) !important;
-  color: #faf6f0 !important;
+  background: #ffffff !important;
+  border: 1.5px solid #dfceb7 !important;
+  border-radius: 16px !important;
+  color: #133e31 !important;
 }
 
 .profile-large-avatar {
-  background: linear-gradient(135deg, #a855f7, #7e22ce) !important;
+  background: linear-gradient(135deg, #9333ea, #7e22ce) !important;
   color: #ffffff !important;
-  border: 2px solid rgba(192, 132, 252, 0.45) !important;
+  border: 2px solid #a855f7 !important;
+  border-radius: 12px !important;
 }
 
 .detail-panel {
-  background: #0d241c !important;
-  border: 1px solid rgba(244, 239, 230, 0.14) !important;
-  color: #faf6f0 !important;
+  background: #ffffff !important;
+  border: 1.5px solid #dfceb7 !important;
+  border-radius: 14px !important;
+  color: #133e31 !important;
 }
 
 .detail-list div {
-  border-bottom: 1px solid rgba(244, 239, 230, 0.08) !important;
+  border-bottom: 1px solid #ebdccb !important;
 }
 
 .detail-list span {
-  color: #8c9c94 !important;
+  color: #5c7b6f !important;
+  font-family: 'IBM Plex Mono', monospace !important;
 }
 
 .detail-list b {
-  color: #faf6f0 !important;
+  color: #0d2e23 !important;
 }
 
 .settings-tab-btn.active {
-  color: #c084fc !important;
-  border-bottom-color: #c084fc !important;
+  color: #9333ea !important;
+  border-bottom-color: #9333ea !important;
+}
+
+/* ── 17. App Footer ── */
+.app-footer {
+  border-top: 1.5px solid #164e3f !important;
+  background: #050e0b !important;
+  color: #8c9c94 !important;
+  padding: 18px 36px !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 11px !important;
+}
+
+.app-footer span {
+  color: #8c9c94 !important;
 }
 
 /* Responsive */
@@ -8590,7 +8741,13 @@ html, body, #root, .product-app, .auth-page, .topbar {
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 768px) {
+  .page-content {
+    margin: 16px 12px 40px !important;
+    padding: 24px 20px !important;
+    border-radius: 18px !important;
+    width: calc(100% - 24px) !important;
+  }
   .metric-grid {
     grid-template-columns: 1fr !important;
   }
