@@ -36,7 +36,10 @@ export async function fetchModelMetrics(): Promise<ModelMetrics> {
 
 export async function fetchDatasetSummary(): Promise<DatasetSummary> {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/dataset/summary`, { headers: await authHeaders() });
+    const res = await fetch(`${API_BASE_URL}/api/dataset/summary`, {
+      credentials: 'include',
+      headers: await authHeaders()
+    });
     if (res.ok) return await res.json();
   } catch {}
   return {
@@ -55,6 +58,7 @@ export async function predictCustomer(profile: CustomerProfile): Promise<Predict
   try {
     const res = await fetch(`${API_BASE_URL}/api/predict`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify(profile)
     });
@@ -71,6 +75,7 @@ export async function simulateWhatIf(
   try {
     const res = await fetch(`${API_BASE_URL}/api/simulate`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify({ baseline, simulated })
     });
@@ -86,6 +91,7 @@ export async function uploadBatchCSV(file: File): Promise<BatchPredictResponse> 
   
   const res = await fetch(`${API_BASE_URL}/api/predict/batch`, {
     method: 'POST',
+    credentials: 'include',
     headers: await authHeaders(),
     body: formData
   });
@@ -100,6 +106,7 @@ export async function loadEnterpriseSampleCohort(): Promise<BatchPredictResponse
   try {
     const res = await fetch(`${API_BASE_URL}/api/cohort/load-enterprise-sample`, {
       method: 'POST',
+      credentials: 'include',
       headers: await authHeaders()
     });
     if (res.ok) return await res.json();
@@ -108,7 +115,7 @@ export async function loadEnterpriseSampleCohort(): Promise<BatchPredictResponse
 }
 
 export async function downloadCohortTemplate(): Promise<void> {
-  const res = await fetch(`${API_BASE_URL}/api/cohort/template`);
+  const res = await fetch(`${API_BASE_URL}/api/cohort/template`, { credentials: 'include' });
   if (!res.ok) throw new Error('Failed to download template');
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
@@ -122,6 +129,7 @@ export async function downloadCohortTemplate(): Promise<void> {
 export async function triggerModelRetrain(): Promise<any> {
   const res = await fetch(`${API_BASE_URL}/api/model/retrain`, {
     method: 'POST',
+    credentials: 'include',
     headers: await authHeaders()
   });
   if (!res.ok) throw new Error('Model retraining failed');
@@ -129,7 +137,7 @@ export async function triggerModelRetrain(): Promise<any> {
 }
 
 export async function fetchSecurityAudit(): Promise<any> {
-  const res = await fetch(`${API_BASE_URL}/api/security/audit`);
+  const res = await fetch(`${API_BASE_URL}/api/security/audit`, { credentials: 'include' });
   if (!res.ok) throw new Error('Failed to load security audit');
   return res.json();
 }
@@ -139,6 +147,7 @@ export async function resolveCustomerProblem(
 ): Promise<AIAssistantResolution> {
   const res = await fetch(`${API_BASE_URL}/api/ai/resolve`, {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(request)
   });
@@ -152,7 +161,10 @@ export async function resolveCustomerProblem(
 // Database API synchronization methods
 export async function fetchAccountsFromDb(): Promise<any[]> {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/accounts`, { headers: await authHeaders() });
+    const res = await fetch(`${API_BASE_URL}/api/accounts`, {
+      credentials: 'include',
+      headers: await authHeaders()
+    });
     if (res.ok) return await res.json();
   } catch {}
   return [];
@@ -162,6 +174,7 @@ export async function saveAccountToDb(account: any): Promise<void> {
   try {
     await fetch(`${API_BASE_URL}/api/accounts`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify(account)
     });
@@ -172,6 +185,7 @@ export async function deleteAccountFromDb(accountId: string): Promise<void> {
   try {
     await fetch(`${API_BASE_URL}/api/accounts/${encodeURIComponent(accountId)}`, {
       method: 'DELETE',
+      credentials: 'include',
       headers: await authHeaders()
     });
   } catch {}
@@ -180,6 +194,7 @@ export async function deleteAccountFromDb(accountId: string): Promise<void> {
 export async function fetchNotesFromDb(accountId: string): Promise<any[]> {
   try {
     const res = await fetch(`${API_BASE_URL}/api/reviews/${encodeURIComponent(accountId)}/notes`, {
+      credentials: 'include',
       headers: await authHeaders()
     });
     if (res.ok) return await res.json();
@@ -191,6 +206,7 @@ export async function saveNoteToDb(accountId: string, noteData: any): Promise<vo
   try {
     await fetch(`${API_BASE_URL}/api/reviews/${encodeURIComponent(accountId)}/notes`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify(noteData)
     });
@@ -199,7 +215,10 @@ export async function saveNoteToDb(accountId: string, noteData: any): Promise<vo
 
 export async function fetchWorkspaceFromDb(): Promise<string | null> {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/workspace`, { headers: await authHeaders() });
+    const res = await fetch(`${API_BASE_URL}/api/workspace`, {
+      credentials: 'include',
+      headers: await authHeaders()
+    });
     if (res.ok) {
       const data = await res.json();
       return data.workspace_name;
@@ -212,36 +231,125 @@ export async function saveWorkspaceToDb(workspaceName: string): Promise<void> {
   try {
     await fetch(`${API_BASE_URL}/api/workspace`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify({ workspace_name: workspaceName })
     });
   } catch {}
 }
 
-export async function sendVerificationEmail(email: string, code: string, name: string = ''): Promise<{ success: boolean; delivered: boolean; method: string; message: string }> {
-  try {
-    const res = await fetch(`${API_BASE_URL}/api/auth/send-verification-email`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, code, name, email_type: '2fa' })
-    });
-    if (res.ok) {
-      return await res.json();
-    }
-  } catch (err) {
-    console.warn('[KAIRON EMAIL] Backend email dispatch warning:', err);
-  }
-  return { success: true, delivered: false, method: 'local_spool', message: `Verification code generated for ${email}` };
+export interface BackendAuthUser {
+  id: string;
+  email: string;
+  name: string;
+  workspace_name: string;
+  role: string;
 }
 
-export async function fetchLatestDispatchedEmail(email: string = ''): Promise<{ to: string; code: string; subject: string; sent_at: string; method: string; delivered: boolean } | null> {
+export interface OtpRequestResponse {
+  success: boolean;
+  message: string;
+  expires_in_seconds: number;
+  cooldown_seconds: number;
+  delivery_mode: string;
+}
+
+export async function requestOtpCode(email: string, purpose: 'login' | 'signup' = 'login'): Promise<OtpRequestResponse> {
+  const res = await fetch(`${API_BASE_URL}/api/auth/otp/request`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, purpose })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const retryAfter = res.headers.get('Retry-After');
+    const err = new Error(data.detail || 'Could not send verification code.') as Error & {
+      status?: number;
+      retryAfterSeconds?: number;
+    };
+    err.status = res.status;
+    if (retryAfter) err.retryAfterSeconds = Number(retryAfter) || undefined;
+    throw err;
+  }
+  return data;
+}
+
+export async function verifyOtpCode(payload: {
+  email: string;
+  code: string;
+  name?: string;
+  workspace_name?: string;
+  password?: string;
+  pin?: string;
+}): Promise<{ authenticated: boolean; user: BackendAuthUser }> {
+  const res = await fetch(`${API_BASE_URL}/api/auth/otp/verify`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errCode = res.headers.get('X-Kairon-Auth-Error') || '';
+    const err = new Error(data.detail || 'Verification failed.') as Error & {
+      status?: number;
+      errorCode?: string;
+    };
+    err.status = res.status;
+    err.errorCode = errCode;
+    throw err;
+  }
+  return data;
+}
+
+export async function loginWithBackendPassword(
+  email: string,
+  password: string,
+  pin?: string
+): Promise<{ authenticated: boolean; user: BackendAuthUser }> {
+  const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, pin })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.detail || 'Invalid email or password.');
+  }
+  return data;
+}
+
+export async function fetchCurrentAuthUser(): Promise<{ authenticated: boolean; user: BackendAuthUser } | null> {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/auth/latest-email?email=${encodeURIComponent(email)}`);
+    const res = await fetch(`${API_BASE_URL}/api/auth/me`, {
+      credentials: 'include'
+    });
     if (res.ok) {
       return await res.json();
     }
   } catch {}
   return null;
+}
+
+export async function logoutBackendSession(): Promise<void> {
+  try {
+    await fetch(`${API_BASE_URL}/api/auth/logout`, {
+      method: 'POST',
+      credentials: 'include'
+    });
+  } catch {}
+}
+
+export async function deleteBackendAccount(): Promise<void> {
+  try {
+    await fetch(`${API_BASE_URL}/api/auth/account`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: await authHeaders()
+    });
+  } catch {}
 }
 
 

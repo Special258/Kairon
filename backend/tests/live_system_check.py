@@ -1,12 +1,16 @@
 import urllib.request
 import urllib.error
+import http.cookiejar
 import json
 import sys
+
+_cookie_jar = http.cookiejar.CookieJar()
+_opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(_cookie_jar))
 
 def test_endpoint(name, url, method="GET", data=None, headers=None, expected_code=200):
     req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
     try:
-        with urllib.request.urlopen(req) as resp:
+        with _opener.open(req) as resp:
             body = resp.read().decode("utf-8", errors="ignore")
             assert resp.status == expected_code, f"Expected {expected_code}, got {resp.status}"
             parsed = json.loads(body) if "application/json" in resp.headers.get("content-type", "") else body
@@ -47,8 +51,13 @@ def main():
     top_feature = metrics["feature_importances"][0]
     print(f"       -> Top Driver: {top_feature['display_name']} ({top_feature['importance_pct']}%)")
 
-    # 4. Predict Single Customer
-    demo_auth = {"Authorization": "Bearer demo-token", "Content-Type": "application/json"}
+    # 3b. Authenticate via session cookie (fail-closed check + login)
+    test_endpoint("3b. Unauthenticated Route Blocked (401)", "http://127.0.0.1:8000/api/auth/me", expected_code=401)
+    login_payload = json.dumps({"email": "demo@kairon.io", "password": "kairon2026", "pin": "1234"}).encode("utf-8")
+    test_endpoint("3c. Session Cookie Login", "http://127.0.0.1:8000/api/auth/login", method="POST", data=login_payload, headers={"Content-Type": "application/json"})
+
+    # 4. Predict Single Customer (authenticated via HttpOnly cookie)
+    demo_auth = {"Content-Type": "application/json"}
     customer_payload = json.dumps({
         "tenure_months": 18,
         "monthly_charges": 420.0,
@@ -100,13 +109,13 @@ def main():
         f"{csv_rows}\r\n"
         f"--{boundary}--\r\n"
     ).encode("utf-8")
-    batch_headers = {"Authorization": "Bearer demo-token", "Content-Type": f"multipart/form-data; boundary={boundary}"}
+    batch_headers = {"Content-Type": f"multipart/form-data; boundary={boundary}"}
     resp, batch = test_endpoint("6. Batch Cohort Scoring (CSV)", "http://127.0.0.1:8000/api/predict/batch", method="POST", data=multipart_body, headers=batch_headers)
     assert batch["total_records"] == 3
     print(f"       -> Scored {batch['total_records']} accounts, Avg Risk: {batch['avg_churn_probability']:.1f}%, Exposed: ${batch['total_revenue_at_risk']:,.0f}")
 
     # 7. Dataset Summary Telemetry
-    resp, summary = test_endpoint("7. Dataset Telemetry", "http://127.0.0.1:8000/api/dataset/summary", headers={"Authorization": "Bearer demo-token"})
+    resp, summary = test_endpoint("7. Dataset Telemetry", "http://127.0.0.1:8000/api/dataset/summary")
     assert summary["total_customers"] > 0
     print(f"       -> Total Base: {summary['total_customers']} customers, Portfolio Churn: {summary['overall_churn_rate']}%")
 

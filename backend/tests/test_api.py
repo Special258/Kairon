@@ -4,13 +4,21 @@ Verifies health, security posture, model inference, explainability, rate limitin
 """
 import pytest
 from fastapi.testclient import TestClient
+from app.database import init_db
 from app.main import app
-from app.security import SimpleRateLimiter, sanitize_string
+from app.security import SimpleRateLimiter, create_session_token, sanitize_string
 
 client = TestClient(app)
 
-# Helper headers for authenticated endpoints using demo token
-DEMO_HEADERS = {"Authorization": "Bearer demo-session-token"}
+init_db()
+_test_jwt, _ = create_session_token({
+    "id": "test-user-001",
+    "email": "qa@yourdomain.com",
+    "name": "QA Auditor",
+    "workspace_name": "Kairon QA",
+    "role": "Customer Success Lead",
+})
+DEMO_HEADERS = {"Authorization": f"Bearer {_test_jwt}"}
 
 
 def test_root():
@@ -95,9 +103,8 @@ def test_predict_single_with_auth():
     assert len(data["retention_playbook"]) > 0
 
 
-def test_predict_requires_auth(monkeypatch):
-    # Disable anonymous dev fallback to test production enforcement
-    monkeypatch.setenv("ALLOW_DEV_ANONYMOUS", "false")
+def test_predict_requires_auth():
+    # Unauthenticated requests must always fail closed with 401
     payload = {
         "tenure_months": 12,
         "monthly_charges": 200.0,

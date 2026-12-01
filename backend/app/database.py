@@ -12,20 +12,20 @@ from typing import Any, Dict, List, Optional
 
 DB_FILE = os.getenv("DB_PATH", os.path.join(os.path.dirname(__file__), "..", "kairon.db"))
 
-_initialized = False
+_initialized_paths: set[str] = set()
 
 def get_db_connection() -> sqlite3.Connection:
-    global _initialized
-    os.makedirs(os.path.dirname(os.path.abspath(DB_FILE)), exist_ok=True)
-    conn = sqlite3.connect(DB_FILE, timeout=30.0, check_same_thread=False)
+    db_path = os.path.abspath(os.getenv("DB_PATH", DB_FILE))
+    os.makedirs(os.path.dirname(db_path), exist_ok=True)
+    conn = sqlite3.connect(db_path, timeout=30.0, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL;")
     conn.execute("PRAGMA busy_timeout=5000;")
     conn.execute("PRAGMA synchronous=NORMAL;")
     conn.execute("PRAGMA cache_size=-64000;")
-    if not _initialized:
-        _initialized = True
+    if db_path not in _initialized_paths:
         _run_migrations(conn)
+        _initialized_paths.add(db_path)
     return conn
 
 def _run_migrations(conn: sqlite3.Connection) -> None:
@@ -76,12 +76,62 @@ def _run_migrations(conn: sqlite3.Connection) -> None:
             created_at TEXT NOT NULL
         )
     """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS otp_challenges (
+            id TEXT PRIMARY KEY,
+            email TEXT NOT NULL,
+            code_hash TEXT NOT NULL,
+            purpose TEXT NOT NULL DEFAULT 'login',
+            created_at TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            attempts INTEGER NOT NULL DEFAULT 0,
+            used INTEGER NOT NULL DEFAULT 0,
+            invalidated INTEGER NOT NULL DEFAULT 0,
+            ip_address TEXT DEFAULT ''
+        )
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS otp_request_events (
+            id TEXT PRIMARY KEY,
+            email TEXT NOT NULL,
+            ip_address TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id TEXT PRIMARY KEY,
+            email TEXT UNIQUE NOT NULL,
+            name TEXT NOT NULL,
+            workspace_name TEXT NOT NULL,
+            role TEXT NOT NULL,
+            password_hash TEXT DEFAULT '',
+            pin_hash TEXT DEFAULT '',
+            email_verified INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS user_sessions (
+            jti TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            email TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            revoked INTEGER NOT NULL DEFAULT 0
+        )
+    """)
     # Performance indexes for high data scale
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_accounts_customer_id ON accounts(customer_id)")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_accounts_company_name ON accounts(company_name)")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_accounts_risk_tier ON accounts(risk_tier)")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_review_notes_account_id ON review_notes(account_id)")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_pred_history_created_at ON prediction_history(created_at)")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_otp_email_created ON otp_challenges(email, created_at)")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_otp_events_email_created ON otp_request_events(email, created_at)")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_otp_events_ip_created ON otp_request_events(ip_address, created_at)")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_user ON user_sessions(user_id)")
     conn.commit()
 
 def init_db() -> None:

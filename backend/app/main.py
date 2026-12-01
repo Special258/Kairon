@@ -20,26 +20,43 @@ from app.model_trainer import (
 from app.assistant import (
     AIAssistantRequest, AIAssistantResolution, resolve_customer_issue
 )
-from app.security import require_user, rate_limiter, sanitize_string, get_security_posture
+from app.security import (
+    SESSION_COOKIE_NAME,
+    create_session_token,
+    extract_token_from_request,
+    get_security_posture,
+    is_cookie_secure,
+    rate_limiter,
+    require_user,
+    revoke_session_token,
+    sanitize_string,
+)
 from app.database import (
     init_db, get_all_accounts, save_account, save_accounts_batch, delete_account, clear_all_accounts,
     get_notes_for_account, save_note, get_workspace_setting, set_workspace_setting
 )
-from app.mailer import send_verification_email, get_latest_dispatched_email
+from app.auth_service import (
+    authenticate_with_password,
+    delete_user_account,
+    ensure_demo_account_seeded,
+    request_otp_challenge,
+    verify_otp_challenge,
+)
 from contextlib import asynccontextmanager
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
 env_backend_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".env"))
 if os.path.exists(env_backend_path):
-    load_dotenv(env_backend_path, override=True)
-load_dotenv()
+    load_dotenv(env_backend_path, override=False)
+load_dotenv(override=False)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Initialize SQLite database schema
     try:
         init_db()
+        ensure_demo_account_seeded()
     except Exception as e:
         print(f"Database initialization warning: {e}")
 
@@ -194,44 +211,142 @@ def get_customers(_: dict = Depends(require_user)):
     return get_all_accounts()
 
 @app.get("/api/reviews")
-def get_reviews():
+def get_reviews(_: dict = Depends(require_user)):
     return []
 
 @app.get("/api/dataset/summary")
 def get_summary(_: dict = Depends(require_user)):
     return get_dataset_summary()
 
-class SendEmailRequest(BaseModel):
+
+# ==========================================
+# Authentication, OTP Verification & Session Endpoints
+# ==========================================
+
+class OTPRequestPayload(BaseModel):
+    email: str
+    purpose: str = "login"
+
+
+class OTPVerifyPayload(BaseModel):
     email: str
     code: str
-    name: str = ""
-    email_type: str = "2fa"
+    name: str | None = None
+    workspace_name: str | None = None
+    password: str | None = None
+    pin: str | None = None
 
-@app.post("/api/auth/send-verification-email")
-def send_email_endpoint(req: SendEmailRequest):
-    if not req.email or not req.code:
-        raise HTTPException(status_code=400, detail="Email and verification code are required")
-    return send_verification_email(
-        to_email=req.email,
-        code=req.code,
-        name=req.name,
-        email_type=req.email_type
+
+class PasswordLoginPayload(BaseModel):
+    email: str
+    password: str
+    pin: str | None = None
+
+
+def _get_client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    if forwarded:
+        return forwarded
+    return request.client.host if request.client else "unknown"
+
+
+def _attach_session_cookie(response: Response, request: Request, token: str) -> None:
+    max_age = int(os.getenv("JWT_EXPIRY_MINUTES", "60") or 60) * 60
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=token,
+        httponly=True,
+        secure=is_cookie_secure(request),
+        samesite="lax",
+        max_age=max_age,
+        path="/",
     )
 
-@app.get("/api/auth/latest-email")
-def get_latest_email_endpoint(email: str = ""):
-    data = get_latest_dispatched_email(email)
-    if not data:
-        raise HTTPException(status_code=404, detail="No emails dispatched yet")
+
+@app.post("/api/auth/otp/request")
+async def otp_request_endpoint(req: OTPRequestPayload, request: Request):
+    return await request_otp_challenge(
+        email=req.email,
+        client_ip=_get_client_ip(request),
+        purpose=req.purpose,
+    )
+
+
+@app.post("/api/auth/otp/verify")
+def otp_verify_endpoint(req: OTPVerifyPayload, request: Request, response: Response):
+    user = verify_otp_challenge(
+        email=req.email,
+        code=req.code,
+        client_ip=_get_client_ip(request),
+        name=req.name,
+        workspace_name=req.workspace_name,
+        password=req.password,
+        pin=req.pin,
+    )
+    token, _ = create_session_token(user)
+    _attach_session_cookie(response, request, token)
     return {
-        "to": data["to"],
-        "name": data["name"],
-        "subject": data["subject"],
-        "sent_at": data["sent_at"],
-        "method": data["method"],
-        "delivered": data.get("delivered", False),
-        "code": data["code"]
+        "authenticated": True,
+        "user": user,
     }
+
+
+@app.post("/api/auth/login")
+def password_login_endpoint(req: PasswordLoginPayload, request: Request, response: Response):
+    user = authenticate_with_password(
+        email=req.email,
+        password=req.password,
+        pin=req.pin,
+    )
+    token, _ = create_session_token(user)
+    _attach_session_cookie(response, request, token)
+    return {
+        "authenticated": True,
+        "user": user,
+    }
+
+
+@app.get("/api/auth/me")
+def auth_me_endpoint(user: dict = Depends(require_user)):
+    return {
+        "authenticated": True,
+        "user": {
+            "id": user.get("sub", ""),
+            "email": user.get("email", ""),
+            "name": user.get("name", "Workspace Member"),
+            "workspace_name": user.get("workspace_name", "Kairon Workspace"),
+            "role": user.get("role", "Customer Success Lead"),
+        },
+    }
+
+
+@app.post("/api/auth/logout")
+def auth_logout_endpoint(request: Request, response: Response):
+    token = extract_token_from_request(request)
+    revoke_session_token(token)
+    response.delete_cookie(
+        key=SESSION_COOKIE_NAME,
+        path="/",
+        httponly=True,
+        samesite="lax",
+    )
+    return {"authenticated": False, "message": "Signed out successfully."}
+
+
+@app.delete("/api/auth/account")
+def delete_own_account_endpoint(
+    request: Request, response: Response, user: dict = Depends(require_user)
+):
+    token = extract_token_from_request(request)
+    delete_user_account(user.get("sub", ""), user.get("email", ""))
+    revoke_session_token(token)
+    response.delete_cookie(
+        key=SESSION_COOKIE_NAME,
+        path="/",
+        httponly=True,
+        samesite="lax",
+    )
+    return {"deleted": True, "message": "Account permanently removed."}
 
 @app.get("/api/security/audit")
 def security_audit():

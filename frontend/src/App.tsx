@@ -8,7 +8,22 @@ import {
   UploadCloud, UserRound, Users, X, Zap, ChevronDown, Layers, Moon, Sun,
   Globe, MapPin, Smartphone, KeyRound, Mail, Trash2
 } from 'lucide-react';
-import { fetchModelMetrics, fetchSecurityAudit, predictCustomer, simulateWhatIf, uploadBatchCSV, loadEnterpriseSampleCohort, downloadCohortTemplate, sendVerificationEmail } from './services/api';
+import {
+  fetchModelMetrics,
+  fetchSecurityAudit,
+  predictCustomer,
+  simulateWhatIf,
+  uploadBatchCSV,
+  loadEnterpriseSampleCohort,
+  downloadCohortTemplate,
+  requestOtpCode,
+  verifyOtpCode,
+  loginWithBackendPassword,
+  fetchCurrentAuthUser,
+  logoutBackendSession,
+  deleteBackendAccount,
+  type BackendAuthUser
+} from './services/api';
 import {
   getAuthSession, getSessionUser, getDemoUser, parseNameFromEmail, getInitials,
   getStoredCustomUsername, setStoredCustomUsername, signInDemo, saveLocalSession, signInWithGoogle,
@@ -114,6 +129,7 @@ function AuthScreen({
   mode,
   setMode,
   onAuth,
+  onOtpSessionSuccess,
   onGoogle,
   authError,
   loading
@@ -121,6 +137,7 @@ function AuthScreen({
   mode: AuthMode;
   setMode: (mode: AuthMode) => void;
   onAuth: (mode: AuthMode, name: string, email: string, password: string, workspaceName?: string, securityPin?: string) => Promise<void>;
+  onOtpSessionSuccess: (user: BackendAuthUser) => void;
   onGoogle: (account?: { name: string; email: string; workspaceName?: string }) => Promise<void>;
   authError: string | null;
   loading: boolean;
@@ -130,6 +147,7 @@ function AuthScreen({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [securityPin, setSecurityPin] = useState('');
+  const [signInMethod, setSignInMethod] = useState<'otp' | 'password'>('otp');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -151,63 +169,202 @@ function AuthScreen({
   const [forgotError, setForgotError] = useState<string | null>(null);
   const [forgotLoading, setForgotLoading] = useState(false);
 
-  // Google 2-Step Verification Modal
-  const [showTwoFactorModal, setShowTwoFactorModal] = useState(false);
-  const [twoFactorCode, setTwoFactorCode] = useState('');
-  const [twoFactorGeneratedCode, setTwoFactorGeneratedCode] = useState('');
-  const [twoFactorCountdown, setTwoFactorCountdown] = useState(45);
-  const [twoFactorError, setTwoFactorError] = useState<string | null>(null);
-  const [twoFactorDelivery, setTwoFactorDelivery] = useState<{ delivered: boolean; method: string } | null>(null);
+  // Kairon Email OTP Verification Modal (CSPRNG 6-digit code)
+  const [showOtpModal, setShowOtpModal] = useState(false);
+  const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
+  const otpInputRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const [otpResendCountdown, setOtpResendCountdown] = useState(60);
+  const [otpExpiryCountdown, setOtpExpiryCountdown] = useState(600);
+  const [otpStatus, setOtpStatus] = useState<'idle' | 'sending' | 'verifying' | 'error' | 'expired' | 'success'>('idle');
+  const [otpMessage, setOtpMessage] = useState<string | null>(null);
   const [dontAskAgainDevice, setDontAskAgainDevice] = useState(true);
-  const [isVerifying2FA, setIsVerifying2FA] = useState(false);
-  const [pendingAccount, setPendingAccount] = useState<{
-    name: string;
+  const [pendingOtpContext, setPendingOtpContext] = useState<{
+    purpose: 'login' | 'signup';
+    name?: string;
     email: string;
-    password: string;
+    password?: string;
     workspaceName?: string;
     securityPin?: string;
   } | null>(null);
 
   useEffect(() => {
-    if (!showTwoFactorModal || twoFactorCountdown <= 0) return;
+    if (!showOtpModal) return;
     const timer = setInterval(() => {
-      setTwoFactorCountdown(prev => (prev > 0 ? prev - 1 : 0));
+      setOtpResendCountdown(prev => (prev > 0 ? prev - 1 : 0));
+      setOtpExpiryCountdown(prev => {
+        if (prev <= 1) {
+          setOtpStatus(curr => (curr === 'success' ? 'success' : 'expired'));
+          setOtpMessage('This verification code has expired. Click Resend code to request a new 6-digit code.');
+          return 0;
+        }
+        return prev - 1;
+      });
     }, 1000);
     return () => clearInterval(timer);
-  }, [showTwoFactorModal, twoFactorCountdown]);
+  }, [showOtpModal]);
 
-  function handleResend2FACode() {
-    if (!pendingAccount) return;
-    const newCode = Math.floor(100000 + Math.random() * 900000).toString();
-    setTwoFactorGeneratedCode(newCode);
-    setTwoFactorCountdown(45);
-    setTwoFactorError(null);
-    void sendVerificationEmail(pendingAccount.email, newCode, pendingAccount.name).then(res => {
-      setTwoFactorDelivery({ delivered: res.delivered, method: res.method });
-      showToast(`Verification code sent to ${pendingAccount.email}`, res.delivered ? 'success' : 'info');
-    });
+  const joinedOtpCode = otpDigits.join('');
+
+  function focusOtpBox(idx: number) {
+    const clamped = Math.max(0, Math.min(5, idx));
+    otpInputRefs.current[clamped]?.focus();
+    otpInputRefs.current[clamped]?.select();
   }
 
-  async function handleVerify2FA(e: FormEvent) {
-    e.preventDefault();
-    if (!pendingAccount) return;
-    const cleanInput = twoFactorCode.replace(/^G-?/i, '').trim();
-    if (cleanInput !== twoFactorGeneratedCode) {
-      setTwoFactorError('Invalid verification code. Please check your email and try again.');
+  function handleOtpDigitChange(idx: number, rawValue: string) {
+    const digitsOnly = rawValue.replace(/\D/g, '');
+    if (otpStatus === 'error' || otpStatus === 'expired') {
+      if (otpExpiryCountdown > 0) {
+        setOtpStatus('idle');
+        setOtpMessage(null);
+      }
+    }
+    if (!digitsOnly) {
+      const next = [...otpDigits];
+      next[idx] = '';
+      setOtpDigits(next);
       return;
     }
-    setIsVerifying2FA(true);
-    setTwoFactorError(null);
+    if (digitsOnly.length > 1) {
+      // Handles mobile OS autofill or multi-char input
+      const next = [...otpDigits];
+      for (let i = 0; i < 6 - idx && i < digitsOnly.length; i++) {
+        next[idx + i] = digitsOnly[i];
+      }
+      setOtpDigits(next);
+      const nextFocus = Math.min(5, idx + digitsOnly.length);
+      focusOtpBox(nextFocus);
+      return;
+    }
+    const next = [...otpDigits];
+    next[idx] = digitsOnly;
+    setOtpDigits(next);
+    if (idx < 5) {
+      focusOtpBox(idx + 1);
+    }
+  }
+
+  function handleOtpKeyDown(idx: number, e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Backspace') {
+      if (otpDigits[idx]) {
+        const next = [...otpDigits];
+        next[idx] = '';
+        setOtpDigits(next);
+      } else if (idx > 0) {
+        const next = [...otpDigits];
+        next[idx - 1] = '';
+        setOtpDigits(next);
+        focusOtpBox(idx - 1);
+      }
+      e.preventDefault();
+    } else if (e.key === 'ArrowLeft' && idx > 0) {
+      e.preventDefault();
+      focusOtpBox(idx - 1);
+    } else if (e.key === 'ArrowRight' && idx < 5) {
+      e.preventDefault();
+      focusOtpBox(idx + 1);
+    }
+  }
+
+  function handleOtpPaste(e: React.ClipboardEvent<HTMLInputElement>) {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    if (!pasted) return;
+    const next = ['', '', '', '', '', ''];
+    for (let i = 0; i < pasted.length; i++) {
+      next[i] = pasted[i];
+    }
+    setOtpDigits(next);
+    if (otpStatus === 'error') {
+      setOtpStatus('idle');
+      setOtpMessage(null);
+    }
+    focusOtpBox(Math.min(5, pasted.length));
+  }
+
+  async function dispatchOtpChallenge(ctx: {
+    purpose: 'login' | 'signup';
+    name?: string;
+    email: string;
+    password?: string;
+    workspaceName?: string;
+    securityPin?: string;
+  }) {
+    setPendingOtpContext(ctx);
+    setOtpDigits(['', '', '', '', '', '']);
+    setOtpStatus('sending');
+    setOtpMessage(null);
+    setShowOtpModal(true);
+
     try {
-      const resolvedName = pendingAccount.name || parseNameFromEmail(pendingAccount.email);
-      if (resolvedName) setStoredCustomUsername(resolvedName);
-      await onAuth('signup', resolvedName, pendingAccount.email, pendingAccount.password, pendingAccount.workspaceName, pendingAccount.securityPin);
-      setShowTwoFactorModal(false);
-      showToast(`2-Step Verification successful! Welcome to Kairon, ${resolvedName}`, 'success');
+      const res = await requestOtpCode(ctx.email, ctx.purpose);
+      setOtpResendCountdown(res.cooldown_seconds || 60);
+      setOtpExpiryCountdown(res.expires_in_seconds || 600);
+      setOtpStatus('idle');
+      setOtpMessage(null);
+      showToast(`Verification code sent to ${ctx.email}`, 'success');
+      setTimeout(() => focusOtpBox(0), 60);
     } catch (err: any) {
-      setTwoFactorError(err?.message || 'Verification could not be completed.');
-    } finally {
-      setIsVerifying2FA(false);
+      const retrySec = err?.retryAfterSeconds;
+      if (retrySec) setOtpResendCountdown(retrySec);
+      setOtpStatus('error');
+      setOtpMessage(err?.message || 'Unable to send verification code right now. Please try again.');
+      showToast(err?.message || 'Verification dispatch failed', 'error');
+    }
+  }
+
+  async function handleResendOtpCode() {
+    if (!pendingOtpContext || otpResendCountdown > 0 || otpStatus === 'sending') return;
+    await dispatchOtpChallenge(pendingOtpContext);
+  }
+
+  async function handleVerifyOtpSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!pendingOtpContext) return;
+    if (otpStatus === 'expired' || otpExpiryCountdown <= 0) {
+      setOtpStatus('expired');
+      setOtpMessage('This verification code has expired. Please request a new code.');
+      return;
+    }
+    if (joinedOtpCode.length !== 6) {
+      setOtpStatus('error');
+      setOtpMessage('Please enter all 6 digits from your verification email.');
+      return;
+    }
+
+    setOtpStatus('verifying');
+    setOtpMessage(null);
+    try {
+      const res = await verifyOtpCode({
+        email: pendingOtpContext.email,
+        code: joinedOtpCode,
+        name: pendingOtpContext.name,
+        workspace_name: pendingOtpContext.workspaceName,
+        password: pendingOtpContext.password,
+        pin: pendingOtpContext.securityPin
+      });
+      setOtpStatus('success');
+      setOtpMessage('Email verified! Entering your Kairon workspace...');
+
+      // Mirror verified account locally only for display conveniences (never stores plaintext secrets)
+      const user = res.user;
+      if (user.name) setStoredCustomUsername(user.name);
+      if (user.workspace_name) setStoredWorkspaceName(user.workspace_name);
+      saveLocalSession(user.name, user.email, user.workspace_name);
+
+      showToast(`Verified & signed in as ${user.name}`, 'success');
+      setTimeout(() => {
+        setShowOtpModal(false);
+        onOtpSessionSuccess(user);
+      }, 450);
+    } catch (err: any) {
+      const errCode = err?.errorCode || '';
+      if (errCode === 'OTP_EXPIRED') {
+        setOtpStatus('expired');
+      } else {
+        setOtpStatus('error');
+      }
+      setOtpMessage(err?.message || 'Invalid verification code. Please check your email and try again.');
     }
   }
 
@@ -216,11 +373,11 @@ function AuthScreen({
 
   useEffect(() => {
     setRegisteredAccounts(getRegisteredUsers());
-  }, [mode, showGoogleModal, showForgotModal, showTwoFactorModal]);
+  }, [mode, showGoogleModal, showForgotModal, showOtpModal]);
 
   useEffect(() => {
     const t = setTimeout(() => setMounted(true), 40);
-    return () => clearTimeout(t);
+    return () => clearInterval(t);
   }, []);
 
   function handleModeChange(targetMode: AuthMode) {
@@ -232,7 +389,7 @@ function AuthScreen({
 
   function submit(event?: FormEvent) {
     if (event) event.preventDefault();
-    const cleanEmail = email.trim();
+    const cleanEmail = email.trim().toLowerCase();
     const cleanPassword = password.trim();
     const cleanName = name.trim();
 
@@ -244,81 +401,55 @@ function AuthScreen({
       showToast('Please enter a valid work email address', 'error');
       return;
     }
-    if (!cleanPassword) {
-      showToast('Please enter your password', 'error');
-      return;
-    }
 
     if (mode === 'signup') {
       if (!cleanName) {
         showToast('Please enter your full name', 'error');
         return;
       }
-      if (cleanPassword.length < 6) {
+      if (!cleanPassword || cleanPassword.length < 6) {
         showToast('Password must be at least 6 characters long', 'error');
         return;
       }
-      const existing = findRegisteredUser(cleanEmail);
-      if (existing) {
-        showToast(`An account with email "${cleanEmail}" already exists. Please sign in or use Forgot Password.`, 'error');
-        return;
-      }
-      const cleanPin = securityPin.replace(/\D/g, '').slice(0, 4) || '1234';
+      const cleanPin = securityPin.replace(/\D/g, '').slice(0, 4);
       if (cleanPin.length !== 4) {
         showToast('Please choose a 4-digit security PIN for your account', 'error');
         return;
       }
 
-      // Trigger 2-Step Verification checkpoint only for Create Account
-      const code = Math.floor(100000 + Math.random() * 900000).toString();
-      setTwoFactorGeneratedCode(code);
-      setPendingAccount({
+      // Server-generated CSPRNG OTP sent asynchronously by Kairon
+      void dispatchOtpChallenge({
+        purpose: 'signup',
         name: cleanName,
         email: cleanEmail,
         password: cleanPassword,
         workspaceName: workspaceName.trim() || undefined,
         securityPin: cleanPin
       });
-      setTwoFactorCode('');
-      setTwoFactorError(null);
-      setTwoFactorCountdown(45);
-      setShowTwoFactorModal(true);
+      return;
+    }
 
-      // Dispatch real email via backend mailer from Kairon with logo
-      void sendVerificationEmail(cleanEmail, code, cleanName).then(res => {
-        setTwoFactorDelivery({ delivered: res.delivered, method: res.method });
-        if (res.delivered) {
-          showToast(`Verification code sent to ${cleanEmail}`, 'success');
-        } else {
-          showToast(`Verification code generated for ${cleanEmail}`, 'info');
-        }
+    // mode === 'signin'
+    if (signInMethod === 'otp') {
+      void dispatchOtpChallenge({
+        purpose: 'login',
+        email: cleanEmail
       });
       return;
-    } else {
-      // mode === 'signin' - No 2FA security code needed, verified via 4-digit Security PIN!
-      const existing = findRegisteredUser(cleanEmail);
-      if (!existing && getRegisteredUsers().length > 0) {
-        showToast(`No account found for "${cleanEmail}". Please check your email or click Create Account.`, 'error');
-        return;
-      }
-      if (existing && existing.password && existing.password !== cleanPassword) {
-        showToast('Incorrect password. Please verify your password or use Forgot password.', 'error');
-        return;
-      }
-      const cleanPin = securityPin.replace(/\D/g, '').slice(0, 4);
-      if (cleanPin.length !== 4) {
-        showToast('Please enter your 4-digit security PIN', 'error');
-        return;
-      }
-      if (existing && existing.securityPin && existing.securityPin !== cleanPin) {
-        showToast('Incorrect 4-digit security PIN. Please enter your valid 4-digit PIN.', 'error');
-        return;
-      }
+    }
+
+    if (!cleanPassword) {
+      showToast('Please enter your password', 'error');
+      return;
+    }
+    const cleanPin = securityPin.replace(/\D/g, '').slice(0, 4);
+    if (cleanPin.length !== 4) {
+      showToast('Please enter your 4-digit security PIN', 'error');
+      return;
     }
 
     const resolvedName = cleanName || parseNameFromEmail(cleanEmail);
     if (resolvedName) setStoredCustomUsername(resolvedName);
-    const cleanPin = securityPin.replace(/\D/g, '').slice(0, 4) || '1234';
     void onAuth(mode, resolvedName, cleanEmail, cleanPassword, workspaceName.trim() || undefined, cleanPin);
   }
 
@@ -716,52 +847,75 @@ function AuthScreen({
                     </label>
                   </div>
 
-                  <div className="fieldnote-input-row">
-                    <label>
-                      <span className="field-label-text">PASSWORD</span>
-                      <div className="field-input-box">
-                        <input
-                          required
-                          type={showPassword ? 'text' : 'password'}
-                          value={password}
-                          onChange={e => setPassword(e.target.value)}
-                          placeholder="••••••••••••"
-                          autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                        />
-                        <button
-                          type="button"
-                          className="field-password-toggle"
-                          onClick={() => setShowPassword(!showPassword)}
-                          aria-label="Toggle password visibility"
-                        >
-                          {showPassword ? <LockKeyholeOpen size={13} /> : <LockKeyhole size={13} />}
-                        </button>
-                      </div>
-                    </label>
-                  </div>
+                  {mode === 'signin' && (
+                    <div className="signin-method-switch">
+                      <button
+                        type="button"
+                        className={`signin-method-pill ${signInMethod === 'otp' ? 'active' : ''}`}
+                        onClick={() => setSignInMethod('otp')}
+                      >
+                        Email Code (OTP)
+                      </button>
+                      <button
+                        type="button"
+                        className={`signin-method-pill ${signInMethod === 'password' ? 'active' : ''}`}
+                        onClick={() => setSignInMethod('password')}
+                      >
+                        Password &amp; PIN
+                      </button>
+                    </div>
+                  )}
 
-                  <div className="fieldnote-input-row">
-                    <label>
-                      <span className="field-label-text">
-                        {mode === 'signin' ? '4-DIGIT SECURITY PIN' : 'SET 4-DIGIT SECURITY PIN'}
-                      </span>
-                      <div className="field-input-box">
-                        <input
-                          required
-                          type="password"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          maxLength={4}
-                          value={securityPin}
-                          onChange={e => setSecurityPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                          placeholder="••••"
-                          className="pin-input"
-                          autoComplete="off"
-                        />
-                        <KeyRound size={13} className="field-icon" />
+                  {(mode === 'signup' || signInMethod === 'password') && (
+                    <>
+                      <div className="fieldnote-input-row">
+                        <label>
+                          <span className="field-label-text">PASSWORD</span>
+                          <div className="field-input-box">
+                            <input
+                              required
+                              type={showPassword ? 'text' : 'password'}
+                              value={password}
+                              onChange={e => setPassword(e.target.value)}
+                              placeholder="••••••••••••"
+                              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                            />
+                            <button
+                              type="button"
+                              className="field-password-toggle"
+                              onClick={() => setShowPassword(!showPassword)}
+                              aria-label="Toggle password visibility"
+                            >
+                              {showPassword ? <LockKeyholeOpen size={13} /> : <LockKeyhole size={13} />}
+                            </button>
+                          </div>
+                        </label>
                       </div>
-                    </label>
-                  </div>
+
+                      <div className="fieldnote-input-row">
+                        <label>
+                          <span className="field-label-text">
+                            {mode === 'signin' ? '4-DIGIT SECURITY PIN' : 'SET 4-DIGIT SECURITY PIN'}
+                          </span>
+                          <div className="field-input-box">
+                            <input
+                              required
+                              type="password"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              maxLength={4}
+                              value={securityPin}
+                              onChange={e => setSecurityPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                              placeholder="••••"
+                              className="pin-input"
+                              autoComplete="off"
+                            />
+                            <KeyRound size={13} className="field-icon" />
+                          </div>
+                        </label>
+                      </div>
+                    </>
+                  )}
 
                   {mode === 'signin' && (
                     <div className="fieldnote-meta-row">
@@ -773,13 +927,15 @@ function AuthScreen({
                         />
                         <span>Remember me</span>
                       </label>
-                      <button
-                        type="button"
-                        className="fieldnote-forgot-link"
-                        onClick={openForgotPassword}
-                      >
-                        Forgot password?
-                      </button>
+                      {signInMethod === 'password' && (
+                        <button
+                          type="button"
+                          className="fieldnote-forgot-link"
+                          onClick={openForgotPassword}
+                        >
+                          Forgot password?
+                        </button>
+                      )}
                     </div>
                   )}
 
@@ -800,7 +956,13 @@ function AuthScreen({
                       <span>Authenticating workspace...</span>
                     ) : (
                       <>
-                        <span>{mode === 'signin' ? 'Sign in to Kairon' : 'Create Kairon account'}</span>
+                        <span>
+                          {mode === 'signup'
+                            ? 'Create Kairon account'
+                            : signInMethod === 'otp'
+                              ? 'Send verification code'
+                              : 'Sign in to Kairon'}
+                        </span>
                         <ArrowRight size={13} />
                       </>
                     )}
@@ -1209,26 +1371,20 @@ function AuthScreen({
         </div>
       )}
 
-      {/* ── Google 2-Step Verification Modal (Post-Account Creation) ── */}
-      {showTwoFactorModal && pendingAccount && (
-        <div className="google-2fa-modal-backdrop" onClick={() => setShowTwoFactorModal(false)}>
+      {/* ── Kairon Email OTP Verification Modal ── */}
+      {showOtpModal && pendingOtpContext && (
+        <div className="google-2fa-modal-backdrop" onClick={() => setShowOtpModal(false)}>
           <div className="google-2fa-dialog" onClick={e => e.stopPropagation()}>
-            {/* Header */}
+            {/* Header with Kairon Brand Wordmark */}
             <div className="google-2fa-header">
               <div className="google-2fa-brand">
-                <svg width="22" height="22" viewBox="0 0 24 24" className="google-official-icon">
-                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
-                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-                </svg>
-                <span className="google-2fa-brand-text">Google Account</span>
+                <KaironLogo size="sm" variant="lockup" />
               </div>
               <button
                 type="button"
                 className="google-dialog-close"
-                onClick={() => setShowTwoFactorModal(false)}
-                aria-label="Close 2-Step Verification"
+                onClick={() => setShowOtpModal(false)}
+                aria-label="Close Verification Dialog"
               >
                 <X size={16} />
               </button>
@@ -1237,62 +1393,82 @@ function AuthScreen({
             {/* Body */}
             <div className="google-2fa-body">
               <div className="google-2fa-icon-badge">
-                <Smartphone size={24} className="google-phone-icon" />
+                <Mail size={22} className="google-phone-icon" />
                 <span className="google-2fa-badge-shield">
-                  <ShieldCheck size={14} />
+                  <ShieldCheck size={13} />
                 </span>
               </div>
 
-              <h3 className="google-2fa-heading">2-Step Verification</h3>
+              <h3 className="google-2fa-heading">Verify your email</h3>
               <p className="google-2fa-sub">
-                To confirm it’s really you creating an account on <strong>Kairon</strong>, Google sent a 6-digit verification code to:
+                {pendingOtpContext.purpose === 'signup'
+                  ? 'To complete creating your Kairon account, enter the 6-digit verification code sent to:'
+                  : 'Enter the 6-digit verification code sent by Kairon to:'}
               </p>
 
               <div className="google-2fa-target-pill">
-                <span className="target-pill-email">{pendingAccount.email}</span>
+                <span className="target-pill-email">{pendingOtpContext.email}</span>
               </div>
 
               <div className="google-email-sent-badge">
                 <Mail size={16} className="sent-badge-icon" />
                 <span>
-                  A 6-digit security code has been sent from <strong>Kairon</strong> to <strong>{pendingAccount.email}</strong>. Check your inbox or spam.
+                  {otpStatus === 'sending' ? (
+                    <>Sending a 6-digit verification code from <strong>Kairon</strong> to <strong>{pendingOtpContext.email}</strong>...</>
+                  ) : (
+                    <>
+                      A 6-digit verification code was sent from <strong>Kairon</strong>.{' '}
+                      {otpExpiryCountdown > 0 ? (
+                        <>Expires in <strong>{Math.floor(otpExpiryCountdown / 60)}:{String(otpExpiryCountdown % 60).padStart(2, '0')}</strong>.</>
+                      ) : (
+                        <strong>Code expired.</strong>
+                      )}
+                    </>
+                  )}
                 </span>
               </div>
 
-
-
-              <form onSubmit={handleVerify2FA} className="google-2fa-form">
-                <div 
-                  className="google-2fa-code-box"
-                  onClick={() => {
-                    const el = document.getElementById('google-2fa-input');
-                    if (el) el.focus();
-                  }}
-                >
-                  <span className="google-code-prefix">G-</span>
-                  <input
-                    id="google-2fa-input"
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    maxLength={6}
-                    required
-                    value={twoFactorCode}
-                    onChange={e => {
-                      const val = e.target.value.replace(/\D/g, '').slice(0, 6);
-                      setTwoFactorCode(val);
-                      if (twoFactorError) setTwoFactorError(null);
-                    }}
-                    placeholder=""
-                    className="google-code-input"
-                    autoFocus
-                  />
+              <form onSubmit={handleVerifyOtpSubmit} className="google-2fa-form">
+                {/* 6-Box OTP Code Input (Auto-advance, Paste, Backspace) */}
+                <div className="otp-six-box-grid" role="group" aria-label="6-digit verification code">
+                  {otpDigits.map((digit, idx) => (
+                    <input
+                      key={idx}
+                      ref={el => { otpInputRefs.current[idx] = el; }}
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+                      maxLength={6}
+                      value={digit}
+                      disabled={otpStatus === 'sending' || otpStatus === 'verifying' || otpStatus === 'success'}
+                      onChange={e => handleOtpDigitChange(idx, e.target.value)}
+                      onKeyDown={e => handleOtpKeyDown(idx, e)}
+                      onPaste={handleOtpPaste}
+                      aria-label={`Verification code digit ${idx + 1}`}
+                      className={`otp-digit-box ${digit ? 'is-filled' : ''} ${otpStatus === 'error' ? 'is-error' : ''} ${otpStatus === 'expired' ? 'is-expired' : ''} ${otpStatus === 'success' ? 'is-success' : ''}`}
+                    />
+                  ))}
                 </div>
 
-                {twoFactorError && (
+                {/* Clear Status Callouts: Error, Expired, Success */}
+                {otpStatus === 'error' && otpMessage && (
                   <div className="google-2fa-error" role="alert">
-                    <AlertTriangle size={13} />
-                    <span>{twoFactorError}</span>
+                    <AlertTriangle size={14} />
+                    <span>{otpMessage}</span>
+                  </div>
+                )}
+
+                {otpStatus === 'expired' && (
+                  <div className="otp-expired-banner" role="alert">
+                    <Clock3 size={14} />
+                    <span>{otpMessage || 'This verification code has expired. Please request a new code.'}</span>
+                  </div>
+                )}
+
+                {otpStatus === 'success' && (
+                  <div className="otp-success-banner" role="status">
+                    <Check size={14} />
+                    <span>{otpMessage || 'Verification successful! Entering workspace...'}</span>
                   </div>
                 )}
 
@@ -1303,17 +1479,19 @@ function AuthScreen({
                       checked={dontAskAgainDevice}
                       onChange={e => setDontAskAgainDevice(e.target.checked)}
                     />
-                    <span>Don’t ask again on this computer</span>
+                    <span>Trust this browser for 30 days</span>
                   </label>
 
                   <div className="google-resend-wrap">
-                    {twoFactorCountdown > 0 ? (
-                      <span className="google-resend-timer">Resend in {twoFactorCountdown}s</span>
+                    {otpStatus === 'sending' ? (
+                      <span className="google-resend-timer">Sending...</span>
+                    ) : otpResendCountdown > 0 && otpStatus !== 'expired' ? (
+                      <span className="google-resend-timer">Resend in {otpResendCountdown}s</span>
                     ) : (
                       <button
                         type="button"
                         className="google-resend-link"
-                        onClick={handleResend2FACode}
+                        onClick={() => void handleResendOtpCode()}
                       >
                         Resend code
                       </button>
@@ -1325,20 +1503,32 @@ function AuthScreen({
                   <button
                     type="button"
                     className="google-back-btn"
-                    onClick={() => setShowTwoFactorModal(false)}
+                    onClick={() => setShowOtpModal(false)}
+                    disabled={otpStatus === 'verifying' || otpStatus === 'success'}
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     className="google-verify-submit-btn"
-                    disabled={isVerifying2FA || twoFactorCode.replace(/\D/g, '').length !== 6}
+                    disabled={
+                      otpStatus === 'sending' ||
+                      otpStatus === 'verifying' ||
+                      otpStatus === 'success' ||
+                      otpStatus === 'expired' ||
+                      joinedOtpCode.length !== 6
+                    }
                   >
-                    {isVerifying2FA ? (
+                    {otpStatus === 'verifying' ? (
                       <span>Verifying...</span>
+                    ) : otpStatus === 'success' ? (
+                      <>
+                        <Check size={13} />
+                        <span>Verified</span>
+                      </>
                     ) : (
                       <>
-                        <span>Verify &amp; Enter Workspace</span>
+                        <span>Verify &amp; Continue</span>
                         <ArrowRight size={13} />
                       </>
                     )}
@@ -1349,7 +1539,7 @@ function AuthScreen({
 
             <div className="google-dialog-footer">
               <span className="google-footer-note">
-                Google 2-Step Verification protects your enterprise retention intelligence from unauthorized access.
+                Never share this code. Kairon will never ask for your verification code.
               </span>
             </div>
           </div>
@@ -3516,6 +3706,7 @@ function Profile({
             style={{ borderColor: '#ef4444', color: '#dc2626', background: '#ffffff' }}
             onClick={() => {
               if (window.confirm(`Are you sure you want to remove demo account "${currentUser.email}"? You will be signed out.`)) {
+                void deleteBackendAccount();
                 deleteRegisteredUser(currentUser.email);
                 onSignOut?.();
               }
@@ -3744,6 +3935,7 @@ function SettingsPage({
                   style={{ borderColor: '#ef4444', color: '#dc2626', background: '#ffffff', marginTop: '12px' }}
                   onClick={() => {
                     if (window.confirm(`Are you sure you want to permanently remove the account "${currentUser.email}"?`)) {
+                      void deleteBackendAccount();
                       deleteRegisteredUser(currentUser.email);
                       onSignOut?.();
                     }
@@ -3954,12 +4146,19 @@ function KaironAppInner() {
   const [batch, setBatch] = useState<BatchPredictResponse | null>(null);
 
   useEffect(() => {
-    // Keep initial screen on the Sign In page. Pre-populate user identity if cached.
-    setAuthReady(true);
-    const user = getSessionUser();
-    if (user) {
-      setCurrentUser(makeUserIdentity(user.name, user.email));
-    }
+    let active = true;
+    void fetchCurrentAuthUser().then(res => {
+      if (!active) return;
+      if (res?.authenticated && res.user) {
+        const u = res.user;
+        setCurrentUser(makeUserIdentity(u.name, u.email, u.workspace_name));
+        setAuthenticated(true);
+      } else {
+        setAuthenticated(false);
+      }
+      setAuthReady(true);
+    });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -4021,39 +4220,36 @@ function KaironAppInner() {
     }));
   }
 
+  function handleOtpSessionSuccess(user: BackendAuthUser) {
+    const userIdent = makeUserIdentity(user.name, user.email, user.workspace_name);
+    setCurrentUser(userIdent);
+    setAuthError(null);
+    setAuthenticated(true);
+  }
+
   async function login(mode: AuthMode, name: string, email: string, password: string, workspaceName?: string, securityPin?: string) {
     setLoading(true);
     setAuthError(null);
     try {
-      const cleanEmail = email.trim();
-      const cleanName = name.trim() || parseNameFromEmail(cleanEmail);
+      const cleanEmail = email.trim().toLowerCase();
       const cleanPass = password.trim();
-      const cleanWorkspace = workspaceName?.trim() || inferWorkspaceName(cleanName, cleanEmail);
-
-      if (cleanWorkspace) setStoredWorkspaceName(cleanWorkspace);
-      if (cleanName) setStoredCustomUsername(cleanName);
-
-      if (mode === 'signup') {
-        await signUpWithPassword(cleanEmail, cleanPass, cleanName, cleanWorkspace, securityPin);
-        const registered = findRegisteredUser(cleanEmail);
-        const finalName = registered?.name || cleanName;
-        const finalWs = registered?.workspaceName || cleanWorkspace;
-        const userIdent = makeUserIdentity(finalName, cleanEmail, finalWs);
-        setCurrentUser(userIdent);
-        setAuthenticated(true);
-        showToast(`Account created successfully! Welcome to Kairon, ${userIdent.name}`, 'success');
-      } else {
-        const session = await signInWithPassword(cleanEmail, cleanPass, cleanName, securityPin);
-        const registered = findRegisteredUser(cleanEmail);
-        const finalName = registered?.name || session?.user?.user_metadata?.full_name || cleanName;
-        const finalWs = registered?.workspaceName || session?.user?.user_metadata?.workspace_name || cleanWorkspace;
-        const userIdent = makeUserIdentity(finalName, cleanEmail, finalWs);
+      if (mode === 'signin') {
+        const res = await loginWithBackendPassword(cleanEmail, cleanPass, securityPin);
+        const u = res.user;
+        const userIdent = makeUserIdentity(u.name, u.email, u.workspace_name);
+        saveLocalSession(u.name, u.email, u.workspace_name);
         setCurrentUser(userIdent);
         setAuthenticated(true);
         showToast(`Welcome back, ${userIdent.name}`, 'success');
+      } else {
+        const cleanName = name.trim() || parseNameFromEmail(cleanEmail);
+        const cleanWorkspace = workspaceName?.trim() || inferWorkspaceName(cleanName, cleanEmail);
+        const userIdent = makeUserIdentity(cleanName, cleanEmail, cleanWorkspace);
+        setCurrentUser(userIdent);
+        setAuthenticated(true);
       }
     } catch (authErr: any) {
-      const msg = authErr?.message || 'Authentication failed. Please verify your credentials.';
+      const msg = authErr?.message || 'Invalid email or password.';
       console.warn('Authentication error:', msg);
       setAuthError(msg);
       showToast(msg, 'error');
@@ -4104,6 +4300,7 @@ function KaironAppInner() {
 
   async function logout() {
     try {
+      await logoutBackendSession();
       await signOutUser();
     } finally {
       setAuthenticated(false);
@@ -4246,6 +4443,7 @@ function KaironAppInner() {
           mode={authMode}
           setMode={setAuthMode}
           onAuth={login}
+          onOtpSessionSuccess={handleOtpSessionSuccess}
           onGoogle={loginWithGoogle}
           authError={authError}
           loading={loading}

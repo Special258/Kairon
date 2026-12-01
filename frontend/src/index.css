@@ -9621,6 +9621,130 @@ input.google-code-input:active {
   display: block;
 }
 
+/* Sign-In Method Switch (Email OTP vs Password & PIN) */
+.signin-method-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  background: rgba(244, 239, 230, 0.06);
+  border: 1px solid rgba(244, 239, 230, 0.14);
+  border-radius: 10px;
+  margin-bottom: 4px;
+}
+
+.signin-method-pill {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: #b7c9c0;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 8px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.signin-method-pill:hover {
+  color: #faf6f0;
+}
+
+.signin-method-pill.active {
+  background: rgba(147, 51, 234, 0.22);
+  border-color: rgba(168, 85, 247, 0.5);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* 6-Box OTP Code Input Grid */
+.otp-six-box-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  width: 100%;
+  max-width: 340px;
+  margin: 8px auto 12px auto;
+}
+
+input.otp-digit-box {
+  width: 100% !important;
+  height: 52px !important;
+  background: #ffffff !important;
+  border: 1.5px solid #dfceb7 !important;
+  border-radius: 10px !important;
+  font-family: 'IBM Plex Mono', 'SF Mono', Consolas, monospace !important;
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  color: #133e31 !important;
+  caret-color: #9333ea !important;
+  text-align: center !important;
+  padding: 0 !important;
+  outline: none !important;
+  box-shadow: 0 2px 8px rgba(19, 62, 49, 0.06) !important;
+  transition: all 0.16s ease !important;
+}
+
+input.otp-digit-box:focus {
+  border-color: #9333ea !important;
+  box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.22), 0 4px 12px rgba(19, 62, 49, 0.1) !important;
+  transform: translateY(-1px);
+}
+
+input.otp-digit-box.is-filled {
+  border-color: #164e3f !important;
+  background: #fdfbf7 !important;
+}
+
+input.otp-digit-box.is-error {
+  border-color: #dc2626 !important;
+  background: #fef2f2 !important;
+}
+
+input.otp-digit-box.is-expired {
+  border-color: #d97706 !important;
+  background: #fffbeb !important;
+  color: #92400e !important;
+}
+
+input.otp-digit-box.is-success {
+  border-color: #16a34a !important;
+  background: #f0fdf4 !important;
+  color: #15803d !important;
+}
+
+input.otp-digit-box:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.otp-expired-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(217, 119, 6, 0.12);
+  border: 1px solid rgba(217, 119, 6, 0.4);
+  border-radius: 8px;
+  padding: 9px 12px;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.otp-success-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(22, 163, 74, 0.12);
+  border: 1px solid rgba(22, 163, 74, 0.4);
+  border-radius: 8px;
+  padding: 9px 12px;
+  color: #166534;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════
    DESIGNATED KAIRON MASTER LOGO ("THE KAIROS NEXUS")
    ═══════════════════════════════════════════════════════════════════════ */
