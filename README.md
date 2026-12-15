@@ -41,30 +41,35 @@ Customer Signals → Churn Prediction → Risk Drivers → Risk Tier
 
 <div align="center">
 
-**Frontend**<br/>
-<img src="https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React"/>
-<img src="https://img.shields.io/badge/TypeScript_5.5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript"/>
-<img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite"/>
-<img src="https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS"/>
-
-**Backend**<br/>
-<img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python"/>
-<img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI"/>
-<img src="https://img.shields.io/badge/Pydantic-E92063?style=for-the-badge&logo=pydantic&logoColor=white" alt="Pydantic"/>
-<img src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite"/>
-
-**Machine Learning**<br/>
-<img src="https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white" alt="scikit-learn"/>
-<img src="https://img.shields.io/badge/Pandas-150458?style=for-the-badge&logo=pandas&logoColor=white" alt="Pandas"/>
-<img src="https://img.shields.io/badge/Joblib-2E7D32?style=for-the-badge" alt="Joblib"/>
-
-**Security**<br/>
-<img src="https://img.shields.io/badge/Web_Crypto_API_%C2%B7_AES--256--GCM-7C3AED?style=for-the-badge&logo=w3c&logoColor=white" alt="Web Crypto API AES-256-GCM"/>
-
-**DevOps**<br/>
-<img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker"/>
-<img src="https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white" alt="Git"/>
-<img src="https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub"/>
+<table>
+<tr>
+<th align="center">Frontend</th>
+<th align="center">Backend</th>
+<th align="center">Machine Learning</th>
+<th align="center">Security</th>
+<th align="center">DevOps</th>
+</tr>
+<tr>
+<td align="center">
+<img src="https://skillicons.dev/icons?i=react,ts,vite,tailwind&perline=4" height="48" alt="React, TypeScript, Vite, Tailwind CSS"/>
+</td>
+<td align="center">
+<img src="https://skillicons.dev/icons?i=py,fastapi,sqlite&perline=3" height="48" alt="Python, FastAPI, SQLite"/>
+<img src="https://cdn.simpleicons.org/pydantic/E92063" height="40" alt="Pydantic"/>
+</td>
+<td align="center">
+<img src="https://cdn.simpleicons.org/scikitlearn/F7931E" height="40" alt="scikit-learn"/>
+&nbsp;
+<img src="https://cdn.simpleicons.org/pandas/E70488" height="40" alt="Pandas"/>
+</td>
+<td align="center">
+<img src="https://cdn.simpleicons.org/w3c/7C3AED" height="40" alt="Web Crypto API (AES-256-GCM)"/>
+</td>
+<td align="center">
+<img src="https://skillicons.dev/icons?i=docker,git,github&perline=3" height="48" alt="Docker, Git, GitHub"/>
+</td>
+</tr>
+</table>
 
 </div>
 
