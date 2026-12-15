@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F172A,50:2563EB,100:06B6D4&height=200&section=header&text=KAIRON&fontSize=70&fontColor=ffffff&fontAlignY=38&desc=Customer%20Relationship%20Intelligence&descSize=18&descAlignY=60&animation=fadeIn" width="100%" alt="Kairon header"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F172A,50:2563EB,100:06B6D4&height=180&section=header&text=KAIRON&fontSize=65&fontColor=ffffff&fontAlignY=40&animation=fadeIn" width="100%" alt="Kairon header"/>
 
 <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=18&pause=1000&color=06B6D4&center=true&vCenter=true&width=650&lines=Predict+churn+before+it+happens;Understand+the+risk+drivers;Quantify+revenue+at+risk;Act+with+retention+playbooks;See+the+Signal.+Keep+the+Relationship." alt="Typing animation"/>
 
