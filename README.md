@@ -63,7 +63,7 @@ Customer Signals → Churn Prediction → Risk Drivers → Risk Tier
 <img src="https://cdn.simpleicons.org/pandas/E70488" height="40" alt="Pandas"/>
 </td>
 <td align="center">
-<img src="https://cdn.simpleicons.org/w3c/7C3AED" height="40" alt="Web Crypto API (AES-256-GCM)"/>
+<img src="https://github.githubassets.com/images/icons/emoji/unicode/1f510.png" height="44" alt="🔐"/>
 </td>
 <td align="center">
 <img src="https://skillicons.dev/icons?i=docker,git,github&perline=3" height="48" alt="Docker, Git, GitHub"/>
