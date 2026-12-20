@@ -1,6 +1,7 @@
+from typing import Any
+
 import numpy as np
 import pandas as pd
-from typing import Tuple
 
 COMPANY_PREFIXES = ["Nexus", "Apex", "Vanguard", "Quantum", "Hyperion", "Synthetix", "Acro", "Pulse", "Stratum", "Crest", "Cobalt", "Solace", "Krypton", "Veritas", "IronClad", "Omni", "Lumina", "Aero", "Skyline", "DataCore"]
 COMPANY_SUFFIXES = ["Technologies", "SaaS", "Labs", "Analytics", "Solutions", "Networks", "Logistics", "Cloud", "Dynamics", "Systems", "Enterprises", "Ventures", "Group", "Global", "Finance", "Healthcare"]
@@ -20,77 +21,75 @@ def generate_enterprise_dataset(n_samples: int = 3500, random_state: int = 42) -
     # Contract type distribution
     contract_choices = ["Month-to-Month", "One-Year", "Two-Year"]
     contract_probs = [0.52, 0.28, 0.20]
-    contract_types = np.random.choice(contract_choices, size=n_samples, p=contract_probs)
+    contract_types = np.asarray(np.random.choice(contract_choices, size=n_samples, p=contract_probs))
     
     # Tenure in months (longer for longer contracts)
-    tenure = []
+    tenure_list: list[int] = []
     for c in contract_types:
         if c == "Month-to-Month":
-            t = np.random.exponential(scale=14) + 1
+            t = float(np.random.exponential(scale=14) + 1)
         elif c == "One-Year":
-            t = np.random.normal(loc=26, scale=10)
+            t = float(np.random.normal(loc=26, scale=10))
         else:
-            t = np.random.normal(loc=44, scale=12)
-        tenure.append(int(np.clip(t, 1, 72)))
-    tenure = np.array(tenure)
+            t = float(np.random.normal(loc=44, scale=12))
+        tenure_list.append(int(np.clip(t, 1, 72)))
+    tenure: Any = np.array(tenure_list, dtype=int)
     
     # Monthly Charges ($50 to $1200)
     # Larger companies pay more
-    base_tier = np.random.choice(["Starter", "Professional", "Enterprise"], size=n_samples, p=[0.45, 0.35, 0.20])
-    monthly_charges = []
+    base_tier = np.asarray(np.random.choice(["Starter", "Professional", "Enterprise"], size=n_samples, p=[0.45, 0.35, 0.20]))
+    monthly_list: list[float] = []
     for b in base_tier:
         if b == "Starter":
-            m = np.random.normal(loc=85, scale=25)
+            m = float(np.random.normal(loc=85, scale=25))
         elif b == "Professional":
-            m = np.random.normal(loc=280, scale=60)
+            m = float(np.random.normal(loc=280, scale=60))
         else:
-            m = np.random.normal(loc=750, scale=180)
-        monthly_charges.append(round(float(np.clip(m, 29.0, 1500.0)), 2))
-    monthly_charges = np.array(monthly_charges)
+            m = float(np.random.normal(loc=750, scale=180))
+        monthly_list.append(float(np.round(np.clip(m, 29.0, 1500.0), 2)))
+    monthly_charges: Any = np.array(monthly_list, dtype=float)
     
     # Payment Method
-    payment_methods = np.random.choice(
+    payment_methods = np.asarray(np.random.choice(
         ["Electronic Check", "Credit Card", "Bank Transfer", "Manual Invoice"],
         size=n_samples,
         p=[0.38, 0.32, 0.20, 0.10]
-    )
+    ))
     
     # Has Tech Support
-    has_tech_support = np.random.choice([True, False], size=n_samples, p=[0.42, 0.58])
+    has_tech_support: Any = np.asarray(np.random.choice(2, size=n_samples, p=[0.58, 0.42]), dtype=bool)
     
     # Feature Adoption Rate (0 to 100%)
-    feature_adoption_rate = np.clip(
-        np.random.normal(loc=55, scale=20, size=n_samples) + (tenure * 0.3),
+    feature_adoption_rate: Any = np.round(np.clip(
+        np.asarray(np.random.normal(loc=55, scale=20, size=n_samples), dtype=float) + (tenure * 0.3),
         5.0, 98.0
-    ).round(1)
+    ), 1)
     
     # Support tickets in past 90 days (skewed right)
-    support_tickets_90d = np.random.negative_binomial(n=2, p=0.4, size=n_samples)
-    support_tickets_90d = np.clip(support_tickets_90d, 0, 18)
+    support_tickets_90d: Any = np.clip(np.random.negative_binomial(n=2, p=0.4, size=n_samples), 0, 18)
     
     # Late payments count in past year
-    late_payments = np.random.poisson(lam=0.7, size=n_samples)
-    late_payments = np.clip(late_payments, 0, 8)
+    late_payments: Any = np.clip(np.random.poisson(lam=0.7, size=n_samples), 0, 8)
     
     # Usage trend percentage (-80% to +80%)
-    usage_trend_pct = np.clip(
-        np.random.normal(loc=5, scale=25, size=n_samples) - (late_payments * 5) - (support_tickets_90d * 3),
+    usage_trend_pct: Any = np.round(np.clip(
+        np.asarray(np.random.normal(loc=5, scale=25, size=n_samples), dtype=float) - (late_payments * 5) - (support_tickets_90d * 3),
         -85.0, 85.0
-    ).round(1)
+    ), 1)
     
     # NPS Score (0-10)
-    nps_score = np.clip(
-        np.random.normal(loc=7.2, scale=2.0, size=n_samples) 
-        - (support_tickets_90d * 0.4) 
-        + (1.0 if has_tech_support.any() else 0.0) 
+    nps_score: Any = np.round(np.clip(
+        np.asarray(np.random.normal(loc=7.2, scale=2.0, size=n_samples), dtype=float)
+        - (support_tickets_90d * 0.4)
+        + has_tech_support.astype(float)
         + (usage_trend_pct * 0.03),
         0, 10
-    ).round().astype(int)
+    )).astype(int)
     
     # Realistic Churn Probability Logit Model
     # Higher risk: Month-to-Month, short tenure, high tickets, low feature adoption, late payments, negative usage trend, low NPS, electronic check, no tech support
-    logit = (
-        -0.8  # baseline
+    logit: Any = (
+        np.full(n_samples, -0.8, dtype=float)
         - 0.045 * tenure
         + 0.0008 * (monthly_charges - 150)
         + 1.35 * (contract_types == "Month-to-Month")
@@ -103,11 +102,11 @@ def generate_enterprise_dataset(n_samples: int = 3500, random_state: int = 42) -
         - 0.32 * (nps_score - 5)
         - 0.40 * has_tech_support.astype(int)
         - 0.022 * usage_trend_pct
-        + np.random.normal(0, 0.45, size=n_samples) # Realistic noise
+        + np.asarray(np.random.normal(0, 0.45, size=n_samples), dtype=float)
     )
     
-    probabilities = 1.0 / (1.0 + np.exp(-logit))
-    churned = (probabilities > 0.50).astype(int)
+    probabilities: Any = 1.0 / (1.0 + np.exp(-logit))
+    churned: Any = (probabilities > 0.50).astype(int)
     
     df = pd.DataFrame({
         "customer_id": customer_ids,
@@ -122,7 +121,7 @@ def generate_enterprise_dataset(n_samples: int = 3500, random_state: int = 42) -
         "late_payments_count": late_payments,
         "usage_trend_pct": usage_trend_pct,
         "nps_score": nps_score,
-        "churn_probability_latent": probabilities.round(4),
+        "churn_probability_latent": np.round(probabilities, 4),
         "churn": churned
     })
     

@@ -1,210 +1,67 @@
-<div align="center">
+# Kairon — Customer Relationship Intelligence & Retention Platform
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F172A,50:2563EB,100:06B6D4&height=180&section=header&text=KAIRON&fontSize=65&fontColor=ffffff&fontAlignY=40&animation=fadeIn" width="100%"/>
+**Predict customer churn inflection points 90 days ahead, isolate revenue exposure, and automate retention playbooks.**
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=18&pause=1000&color=06B6D4&center=true&vCenter=true&width=650&lines=Customer+Relationship+Intelligence;AI-Powered+Retention+Decision+Platform;See+the+Signal.+Keep+the+Relationship." alt="Typing Animation"/>
-
-<br/>
-
-[![GitHub stars](https://img.shields.io/badge/Release-v1.0.0-blue?style=flat-square)](https://github.com/Special258/Kairon)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
-[![Python](https://img.shields.io/badge/Python-3.14%2B-blue?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React-19.0-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-
-</div>
-
-# 🧠 About Kairon
-
-**Kairon** is a **Customer Relationship Intelligence and Retention Decision Platform** designed to help customer success, account management, and revenue teams identify **churn risk early**, understand the reasons behind that risk, estimate the **financial exposure**, and execute prescriptive **retention playbooks**.
-
-Instead of being another passive reporting dashboard, Kairon acts as an active decision layer between customer behavioral signals and executive retention strategies.
-
-### 🎯 Core Retention Flow
-
-```text
-Customer Signals
-       ↓
-🤖 Churn Prediction (Scikit-Learn ML)
-       ↓
-🔍 Explainable Risk Drivers (Feature Impact)
-       ↓
-🚦 Risk Tier (Low / Moderate / High / Critical)
-       ↓
-💰 Revenue at Risk & Estimated CLV
-       ↓
-🎯 Retention Action Playbooks
-       ↓
-🤝 Collaborative E2EE Team Reviews
-```
-
-> **"See the signal. Keep the relationship."**
+- **Headline Model Performance (Held-Out Test Set):** Calibrated `XGBoost Classifier (Native Logloss)` — **0.8404 ROC-AUC** trained strictly on the public IBM Telco Customer Churn benchmark mapped to Kairon's 12 canonical signals (`ml/data/processed/ibm_telco_mapped.csv`). *(Includes full [Leakage Audit](docs/leakage_audit.md) documenting why the legacy synthetic `0.984` AUC was retired.)*
+- **Design & Security:** Glassmorphic Sand Beige, Forest Green, and Electric Purple interface across Page 1 & Page 2; revocable HTTP-only JWT cookies, CSPRNG email OTP, 4-digit PIN, E2EE browser notes (`AES-256-GCM`), and strict per-user SQLite tenant scoping.
 
 ---
 
-# ✨ Key Features
+## Core ML & Product Capabilities
 
-* 🤖 **Predictive Churn Intelligence** — Real-time inference predicting customer churn probability and risk tier.
-* 🚦 **Risk Classification** — Categorize accounts into Low, Moderate, High, and Critical risk tiers.
-* 🔍 **Explainable Risk Drivers** — Local feature impact waterfall explaining top positive and negative churn drivers.
-* 💰 **Financial Exposure Analysis** — Translates churn probability into Annual Revenue at Risk and Estimated Lifetime Value (CLV).
-* 🎯 **Prescriptive Retention Playbooks** — Actionable retention plays with estimated risk reduction percentages.
-* 🧪 **What-If Sensitivity Sandbox** — Compare baseline vs simulated interventions (+1-Year contract lock-in, dedicated tech support, feature adoption boosts).
-* 📊 **Cohort & Batch CSV Scoring** — Drag-and-drop batch CSV scoring with distribution metrics and exportable risk reports.
-* 🔒 **Zero-Knowledge E2EE Reviews** — Team notes encrypted in the browser with client-side AES-256-GCM before database storage.
-* 🛡️ **Enterprise Security** — Built-in sliding-window rate limiting, input sanitization, OWASP Top 10 security transport headers, and CSRF protection.
-
----
-
-# 🏗️ Architecture
-
-```text
-             👤 User / Browser
-                     │
-                     ▼
-      ┌──────────────────────────────┐
-      │   React 19 + TypeScript SPA  │
-      │  (Vite, Tailwind, WebCrypto) │
-      └──────────────┬───────────────┘
-                     │ HTTP / REST / Bearer Token
-                     ▼
-      ┌──────────────────────────────┐
-      │     FastAPI Python Backend   │
-      │  (Uvicorn, Pydantic, OWASP)  │
-      └──────┬───────────────┬───────┘
-             │               │
-      ┌──────▼──────┐ ┌──────▼──────┐
-      │  ML Pipeline│ │ SQLite / DB │
-      │ Scikit-Learn│ │ Encrypted   │
-      │   Models    │ │ Persistence │
-      └─────────────┘ └─────────────┘
-```
+1. **Leak-Safe Calibrated Churn Scoring & TreeSHAP Explainability**
+   - Real-time single scoring (`/api/predict`), What-If intervention sandbox (`/api/simulate`), and CSV batch cohort scoring (`/api/predict/batch`) with exact probability-space TreeSHAP driver reconciliation.
+2. **Data Quality & Covariate Drift Verdict (`/api/predict/batch`)**
+   - Evaluates missingness, duplicate IDs, out-of-range outliers, and Population Stability Index (PSI) / KS tests against training baselines to issue a `"Safe to trust"` or `"Review first"` verdict.
+3. **Cost-Based Threshold & ROI Simulator (`/api/model/threshold-roi`)**
+   - Optimizes the decision threshold dynamically from retention offer cost and customer value using Bayesian cost curves.
+4. **Kaplan-Meier Survival Curves & Isolation Forest Early Warnings**
+   - Non-parametric survival horizons with Greenwood 95% confidence bounds (`lifelines`, `/api/portfolio/survival`) paired with multivariate `IsolationForest` early-warning anomaly detection (`/api/portfolio/anomalies`).
+5. **K-Means Customer Personas & Power BI Export Pack**
+   - Silhouette/elbow-validated customer segments (`/api/portfolio/segmentation`) and star-schema CSV export (`/api/portfolio/export-pack`).
+6. **Per-User AI Retention Copilot (`/api/ai/copilot`)**
+   - Natural-language Q&A + grounded outreach email drafts powered strictly by parameterized read-only SQL scoped to the signed-in user's workspace, TreeSHAP attribution, and prompt-injection filtering.
+7. **New-User-Only Onboarding Tour**
+   - First-time 4-step walkthrough modal persisted via `/api/auth/onboarding/complete` (`onboarding_completed` flag in SQLite).
 
 ---
 
-# 🛠️ Tech Stack
+## Diagnostic Visualizations
 
-<div align="center">
-
-<table>
-<tr>
-<td align="center">
-<img src="https://skillicons.dev/icons?i=react,ts,vite,tailwind,css" height="45"/><br/>
-<b>Frontend</b>
-</td>
-
-<td align="center">
-<img src="https://skillicons.dev/icons?i=python" height="45"/><br/>
-<b>Python 3.14</b>
-</td>
-
-<td align="center">
-<img src="https://skillicons.dev/icons?i=fastapi" height="45"/><br/>
-<b>FastAPI</b>
-</td>
-
-<td align="center">
-<img src="https://skillicons.dev/icons?i=sqlite,supabase" height="45"/><br/>
-<b>Database</b>
-</td>
-
-<td align="center">
-<img src="https://skillicons.dev/icons?i=docker,git,github" height="45"/><br/>
-<b>DevOps</b>
-</td>
-</tr>
-</table>
-
-<br/>
-
-<img src="https://img.shields.io/badge/Pandas-150458?style=flat-square&logo=pandas&logoColor=white"/>
-<img src="https://img.shields.io/badge/Scikit--Learn-F7931E?style=flat-square&logo=scikit--learn&logoColor=white"/>
-<img src="https://img.shields.io/badge/Joblib-2E7D32?style=flat-square"/>
-<img src="https://img.shields.io/badge/Pydantic-E92063?style=flat-square"/>
-<img src="https://img.shields.io/badge/Web%20Crypto%20API-AES--256--GCM-blueviolet?style=flat-square"/>
-
-</div>
+| Held-Out PR & ROC Curves | Cost-Based Threshold Curve | TreeSHAP Feature Beeswarm |
+| :---: | :---: | :---: |
+| ![PR & ROC Curves](docs/figures/phase3_pr_and_roc_curves.png) | ![Threshold Cost Curve](docs/figures/phase3_threshold_cost_curve.png) | ![SHAP Beeswarm](docs/figures/phase4_shap_beeswarm.png) |
 
 ---
 
-# ⚡ Quick Start
+## Tech Stack
 
-### Prerequisites
-- **Node.js** 18+ & **npm**
-- **Python** 3.10+
+- **ML & Analytics:** Python 3.14, Scikit-learn, XGBoost, TreeSHAP (`shap`), `lifelines` (Kaplan-Meier), Pandas, NumPy, Matplotlib, Seaborn, SQLite (WAL + JSON1)
+- **Backend API:** FastAPI, Uvicorn, Pydantic v2, PyJWT, HTTPX, Slow/Sliding Rate Limiting & OWASP Headers
+- **Frontend UI:** React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, Lucide Icons, WebCrypto AES-256-GCM
+- **DevOps & Quality:** Multi-stage `Dockerfile`, `docker-compose.yml`, `render.yaml`, GitHub Actions CI + ML Regression Guard (`.github/workflows/ci.yml`), Analytical SQL ([`sql/`](sql/)), `pytest`
 
-### Option A: Unified Production Server (Single Command)
-Run both backend and frontend seamlessly on `http://127.0.0.1:8000`:
+---
+
+## Quick Start (Local Development)
 
 ```bash
-# 1. Install dependencies
+# 1. Start both FastAPI (port 8000) and Vite React HMR (port 5173)
+npm run dev
+
+# 2. Build frontend production bundle and sync static build
 npm run build
 
-# 2. Start unified server
-npm run prod
-```
-Open **[http://127.0.0.1:8000](http://127.0.0.1:8000)** in your browser.
-
----
-
-### Option B: Full-Stack Development Mode (Hot Reload)
-Run frontend with Vite hot-reloading on port 5173 and backend on port 8000:
-
-```bash
-npm run dev
-```
-
----
-
-# 🔌 API Reference
-
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/status` | Service health and model status check |
-| `GET` | `/api/model/metrics` | Model evaluation benchmarks, confusion matrix, ROC-AUC |
-| `GET` | `/api/dataset/summary` | Synthetic customer dataset distribution & feature statistics |
-| `POST` | `/api/predict` | Single customer account risk scoring & feature impact |
-| `POST` | `/api/simulate` | What-If intervention sensitivity analysis |
-| `POST` | `/api/predict/batch` | Batch CSV cohort risk scoring and portfolio metrics |
-| `POST` | `/api/assistant/resolve` | AI Copilot real-world troubleshooting and customer guidance |
-| `GET` / `POST` | `/api/accounts` | Persistent account storage and retrieval |
-| `GET` / `POST` | `/api/reviews/{id}/notes` | End-to-end encrypted account review notes |
-| `GET` / `POST` | `/api/workspace` | Workspace settings and team metadata |
-
-Interactive Swagger documentation is available at **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)**.
-
----
-
-# 📊 Customer Signals
-
-Kairon evaluates multiple behavioral and commercial signals:
-
-`Monthly Charges (MRR)` • `Tenure (Months)` • `Contract Type` • `Payment Method` • `Feature Adoption Index` • `Usage Velocity Trend` • `Support Tickets (90d)` • `Net Promoter Score (NPS)` • `Late Payment Frequency` • `Dedicated Tech Support Tier`
-
----
-
-# 🧪 Automated Testing
-
-Kairon includes a comprehensive automated test suite covering API endpoints, prediction pipeline, what-if simulations, rate limiting, and input sanitization:
-
-```bash
+# 3. Run full automated test suite (64 tests)
 npm test
 ```
-All 20 pytest test suites run against the backend application with 100% pass rate.
+
+- **Dashboard (Unified Single Localhost):** `http://localhost:8000/dashboard`
+- **Sign-In Portal (Page 1):** `http://localhost:8000/`
+- **Interactive API Docs:** `http://localhost:8000/docs`
 
 ---
 
-# 👥 Open Source & Maintenance
+## Production Deployment
 
-Kairon is an open-source Customer Relationship Intelligence & Retention Platform distributed under the [MIT License](LICENSE). Contributions, issues, and feature requests are welcome!
-
----
-
-<div align="center">
-
-### 🚦 See the Signal. 🔍 Understand the Risk. 🎯 Take Action.
-
-**Kairon — Customer Relationship Intelligence & Retention Decision Platform**
-
-</div>
+See [`DEPLOYMENT.md`](DEPLOYMENT.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for single-container Docker builds (`./Dockerfile`), multi-container `docker-compose.yml` with persistent SQLite volumes, and Render Blueprint deployment (`./render.yaml`).

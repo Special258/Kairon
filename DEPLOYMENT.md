@@ -1,114 +1,71 @@
 # Kairon — Production Deployment Guide & Readiness Playbook
 
-This document details the complete deployment procedure, environment configuration, container orchestration, and verification steps for taking **Kairon** to production.
+This document covers deploying **Kairon – Customer Relationship Intelligence & Retention Platform** cleanly across single-container cloud hosts, Docker Compose, or Render Blueprints.
 
 ---
 
-## 1. Pre-Deployment Verification Status
+## 1. Pre-Deployment Verification Checklist
 
-All critical pre-flight checks have been automated and validated:
-
-| Verification Item | Scope | Status | Notes |
-|---|---|---|---|
-| **Automated Test Suite** | Backend | **100% PASSED** (10/10) | Verified health, inference, explainability, rate limiting, and sanitization |
-| **Production Build** | Frontend | **100% PASSED** | `tsc && vite build` bundled cleanly in under 22s |
-| **Zero-Knowledge E2EE** | Client-Side | **ACTIVE** | `AES-256-GCM` + `PBKDF2-HMAC-SHA256` zero-knowledge browser cipher |
-| **Progressive Web App (PWA)** | Mobile/Desktop | **CONFIGURED** | Offline Service Worker (`sw.js`), manifest, vector icons, touch navigation |
-| **Containerization** | Full Stack | **READY** | Multi-stage frontend Nginx Dockerfile + non-root Python backend Dockerfile |
-| **Security Posture** | Network/API | **HARDENED** | HSTS, CSP, X-Frame-Options: DENY, X-Content-Type: nosniff, 120 req/min rate limit |
+- **Backend Automated Tests:** `64 passed` via `pytest -c backend/pyproject.toml backend/tests`
+- **Frontend Production Bundle:** `npx tsc --noEmit && npm run build` (`0` TypeScript errors, synced to `backend/app/static_build`)
+- **Held-Out Model Performance:** `XGBoost Classifier (Native Logloss)` — `ROC-AUC 0.8404` on IBM Telco holdout (`ml/data/`)
+- **CI/CD & Regression Guard:** `.github/workflows/ci.yml` enforces pytest, `tsc`, Vite build, and `ROC-AUC >= 0.82`
+- **Workspace Hygiene:** `SEED_DEMO_USER=false`, strict per-user SQLite `owner_email` isolation, empty default portfolio until user uploads CSV
 
 ---
 
-## 2. Deployment Architecture Options
+## 2. Deployment Option A: Unified Single Container (Recommended — Render / Railway / AWS App Runner / Fly.io)
 
-### Option A: Unified Container Orchestration (Docker Compose)
-Best for: VPS (DigitalOcean, Linode, AWS EC2, Hetzner, GCP Compute Engine).
+Serving FastAPI + the built React SPA (`backend/app/static_build`) from the root [`Dockerfile`](./Dockerfile) keeps API cookies strictly **same-origin** and removes CORS/third-party cookie issues.
 
-The project includes a root [`docker-compose.yml`](./docker-compose.yml) orchestrating the services over an isolated bridge network with health-dependent startup.
+```bash
+# Build unified multi-stage image (Node 20 SPA build + Python 3.14 FastAPI ML runtime)
+docker build -t kairon-app:latest .
 
-#### 1. Configure Production Environment
-Create `.env` in the project root:
-```env
-SUPABASE_URL=https://your-project-ref.supabase.co
-ALLOWED_ORIGINS=https://app.yourdomain.com,https://yourdomain.com
+# Run locally with persistent SQLite volume
+docker run -d \
+  -p 8000:8000 \
+  -v kairon_data:/app/data \
+  -e ENV=production \
+  -e COOKIE_SECURE=false \
+  -e JWT_SECRET=$(openssl rand -hex 32) \
+  -e OTP_HMAC_SECRET=$(openssl rand -hex 32) \
+  -e ALLOWED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000 \
+  --name kairon \
+  kairon-app:latest
 ```
 
-#### 2. Launch the Stack
+Then verify: `curl -f http://127.0.0.1:8000/api/health`
+
+> A turnkey Blueprint with persistent `/var/data/kairon.db` disk storage and auto-generated secrets is configured in [`render.yaml`](./render.yaml).
+
+---
+
+## 3. Deployment Option B: Multi-Container Docker Compose (VPS / AWS EC2)
+
+[`docker-compose.yml`](./docker-compose.yml) runs `backend` (building from root context with `ml/` artifacts included + `kairon_sqlite` persistent volume) and `frontend` (`nginx:alpine` reverse-proxying `/api/` -> `backend:8000`):
+
 ```bash
+cp .env.example .env
+# Edit .env: set JWT_SECRET, OTP_HMAC_SECRET, EMAIL_API_KEY, and domain origins
 docker compose up -d --build
-```
-
-#### 3. Verify Running Services
-```bash
 docker compose ps
-docker compose logs -f backend
 ```
-- Frontend will be serving on port `80` (or reverse proxied via Traefik/Certbot/Cloudflare).
-- Backend ML API will be accessible on port `8000`.
 
 ---
 
-### Option B: Cloud Split Deployment (Recommended for Serverless/SaaS)
+## 4. Required Production Environment Variables
 
-#### 1. Backend ML API (Render / Fly.io / Railway / Cloud Run)
-- **Repository Root Directory**: `backend`
-- **Build Command**: `pip install -r requirements.txt`
-- **Start Command**: `uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 2`
-- **Health Check Path**: `/api/health`
-- **Environment Variables**:
-  | Variable | Value / Description |
-  |---|---|
-  | `SUPABASE_URL` | `https://<your-project>.supabase.co` |
-  | `ALLOWED_ORIGINS` | `https://your-frontend-domain.vercel.app` |
-  | `ALLOW_DEV_ANONYMOUS` | `false` (enforces strict JWT validation) |
-  | `PYTHON_VERSION` | `3.11.9` |
-
-> *A pre-configured Blueprint is provided in [`render.yaml`](./render.yaml).*
-
-#### 2. Frontend Web Application (Vercel / Netlify / Cloudflare Pages)
-- **Framework Preset**: Vite
-- **Root Directory**: `frontend`
-- **Build Command**: `npm run build`
-- **Output Directory**: `dist`
-- **Environment Variables**:
-  | Variable | Value / Description |
-  |---|---|
-  | `VITE_AUTH_PROVIDER` | `supabase` |
-  | `VITE_SUPABASE_URL` | `https://<your-project>.supabase.co` |
-  | `VITE_SUPABASE_ANON_KEY` | `<your-public-anon-key>` |
-  | `VITE_SUPABASE_REDIRECT_URL` | `https://your-frontend-domain.vercel.app/` |
-  | `VITE_API_URL` | `https://your-backend-api.onrender.com` |
-
-> *A pre-configured [`frontend/vercel.json`](./frontend/vercel.json) handles SPA client-side routing rewrites and security response headers.*
-
----
-
-## 3. Production Security Checklist
-
-1. **Authentication Mode**:
-   Set `ALLOW_DEV_ANONYMOUS=false` on the production backend to mandate authentic Supabase RS256/ES256 JWKS tokens.
-2. **CORS Whitelist**:
-   Strictly restrict `ALLOWED_ORIGINS` to your production frontend URLs (do not leave wildcard `*`).
-3. **SSL / TLS**:
-   Enforce HTTPS on your custom domain using Cloudflare, Let's Encrypt, or your cloud provider's automatic SSL certificate.
-4. **Rate Limiting**:
-   The built-in sliding-window limiter enforces 120 reqs/min per client IP. Ensure your load balancer passes the true client IP via `X-Forwarded-For`.
-5. **Zero-Knowledge Encryption Key**:
-   Users should export their Master Encryption Key from **Settings & Security -> Export Master Key Backup (JWK)** to ensure recovery across new devices.
-
----
-
-## 4. Post-Deployment Smoke Tests
-
-Run these quick curl checks against your live production endpoints:
-
-```bash
-# 1. Check API Health & ML Pipeline Loaded
-curl -f https://api.yourdomain.com/api/health
-
-# 2. Check Security Posture & Headers
-curl -I https://api.yourdomain.com/api/security/audit
-
-# 3. Verify Model Diagnostics
-curl -f https://api.yourdomain.com/api/model/metrics
-```
+| Variable | Description |
+|---|---|
+| `ENV` | Set `production` |
+| `DB_PATH` | Persistent SQLite path (e.g. `/app/data/kairon.db` or `/var/data/kairon.db`) |
+| `COOKIE_SECURE` | `true` behind HTTPS (Render/Cloudflare/Nginx TLS); `false` only on plain `http://localhost` |
+| `JWT_SECRET` | 64-char cryptographically random hex string |
+| `OTP_HMAC_SECRET` | 64-char cryptographically random hex string |
+| `ALLOWED_ORIGINS` | Exact comma-separated frontend origins (e.g. `https://app.kairon.ai`) |
+| `EMAIL_PROVIDER` | `resend` or `smtp_gmail` for live 6-digit OTP email delivery |
+| `EMAIL_API_KEY` | Transactional mailer key or Gmail App Password |
+| `EMAIL_FROM_ADDRESS` | Verified sender identity (e.g. `no-reply@yourdomain.com`) |
+| `SEED_DEMO_USER` | Must stay `false` (no demo accounts) |
+| `OPENAI_API_KEY` | Optional; enhances AI Retention Copilot wording while SQL/TreeSHAP grounding stays server-enforced |

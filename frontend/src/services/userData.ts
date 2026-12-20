@@ -1,8 +1,8 @@
 import { isDemoSession, getDemoUser, supabase } from './auth';
 import { e2ee } from './e2ee';
-import { 
-  saveAccountToDb, deleteAccountFromDb, 
-  saveNoteToDb, fetchNotesFromDb, saveWorkspaceToDb 
+import {
+  saveAccountToDb, deleteAccountFromDb,
+  saveNoteToDb, saveWorkspaceToDb
 } from './api';
 
 export interface UserProfileData {
@@ -99,7 +99,7 @@ export function saveWorkspaceAccount(account: ScoredAccountRecord): ScoredAccoun
     saveAccountToDb(account);
 
     const existing = loadWorkspaceAccounts();
-    const index = existing.findIndex(a => 
+    const index = existing.findIndex(a =>
       (account.customer_id && a.customer_id.toLowerCase() === account.customer_id.toLowerCase()) ||
       (account.company_name && a.company_name.toLowerCase() === account.company_name.toLowerCase() && account.company_name.trim().length > 0)
     );
@@ -135,11 +135,11 @@ export interface WorkspaceReviewAccount {
   isUserAdded?: boolean;
 }
 
-export function loadReviewAccounts(userName?: string): WorkspaceReviewAccount[] {
+export function loadReviewAccounts(_userName?: string): WorkspaceReviewAccount[] {
   try {
     const raw = localStorage.getItem(LOCAL_REVIEW_ACCOUNTS_KEY);
     if (raw) return JSON.parse(raw);
-  } catch {}
+  } catch { }
   return [];
 }
 

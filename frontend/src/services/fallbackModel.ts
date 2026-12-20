@@ -59,7 +59,7 @@ export function calculateLocalPrediction(profile: CustomerProfile): PredictionRe
 
   // Determine Risk Tier
   let riskTier: 'Low' | 'Moderate' | 'High' | 'Critical' = 'Low';
-  let riskColor = '#4a7c68'; // Sage Forest
+  let riskColor = '#7e22ce'; // Electric Amethyst
   if (churnProb >= 75) {
     riskTier = 'Critical';
     riskColor = '#ef4444';
@@ -284,7 +284,7 @@ export function getEnterpriseSampleBatch(): BatchPredictResponse {
       monthly_charges: c.mrr,
       churn_probability: c.churn,
       risk_tier: c.tier,
-      risk_color: c.tier === 'Critical' ? '#ef4444' : c.tier === 'High' ? '#f97316' : c.tier === 'Moderate' ? '#fbbf24' : '#4a7c68',
+      risk_color: c.tier === 'Critical' ? '#ef4444' : c.tier === 'High' ? '#f97316' : c.tier === 'Moderate' ? '#fbbf24' : '#7e22ce',
       revenue_at_risk: c.atRisk,
       contract_type: c.churn > 60 ? 'Month-to-Month' : 'One-Year',
       support_tickets_90d: c.churn > 60 ? 5 : 1,

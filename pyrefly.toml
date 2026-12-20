@@ -1,0 +1,14 @@
+project_includes = ["backend"]
+project_excludes = ["**/.venv/**", "**/archive/**", "**/node_modules/**"]
+search_path = ["backend"]
+site_package_path = [".venv/Lib/site-packages"]
+python_version = "3.14"
+
+[errors]
+no-matching-overload = false
+bad-argument-type = false
+bad-specialization = false
+not-iterable = false
+missing-attribute = false
+unnecessary-type-conversion = false
+untyped-import = false

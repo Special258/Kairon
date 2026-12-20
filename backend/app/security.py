@@ -49,6 +49,9 @@ def is_cookie_secure(request: Optional[Request] = None) -> bool:
     if configured in ("false", "0", "no"):
         return False
     if request is not None:
+        forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+        if forwarded_proto == "https":
+            return True
         return request.url.scheme == "https"
     return (os.getenv("ENV", "production") or "production").strip().lower() != "development"
 
@@ -233,6 +236,13 @@ class SimpleRateLimiter:
     def is_allowed(self, client_key: str) -> bool:
         now = time.time()
         window_start = now - self.window_seconds
+        if len(self.requests) > 2000:
+            stale_keys = [
+                k for k, stamps in list(self.requests.items())
+                if not stamps or stamps[-1] <= window_start
+            ]
+            for k in stale_keys:
+                self.requests.pop(k, None)
         self.requests[client_key] = [ts for ts in self.requests[client_key] if ts > window_start]
         if len(self.requests[client_key]) >= self.max_requests:
             return False
@@ -251,7 +261,7 @@ def get_security_posture() -> dict[str, Any]:
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "e2ee_protocol": {
             "algorithm": "AES-256-GCM",
-            "key_derivation": "PBKDF2-HMAC-SHA256 (100k iterations)",
+            "key_derivation": "Argon2id (64 MiB, t=3, p=1) + Per-User Envelope DEK",
             "client_side_zero_knowledge": True,
             "status": "active",
         },

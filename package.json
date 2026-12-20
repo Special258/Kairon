@@ -6,16 +6,18 @@
   "scripts": {
     "server": "node start.js",
     "dev": "node start.js",
-    "start": "python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000",
-    "prod": "python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000",
-    "serve": "python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000",
+    "start": "node scripts/run-python.js -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000",
+    "prod": "node scripts/run-python.js -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000",
+    "serve": "node scripts/run-python.js -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000",
     "preview": "npm --prefix frontend run preview",
-    "backend": "python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload",
+    "backend": "node scripts/run-python.js -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload",
     "frontend": "npm --prefix frontend run dev",
     "client": "npm --prefix frontend run dev",
     "build": "npm --prefix frontend run build",
-    "test": "python -m pytest -o pythonpath=backend backend/tests",
-    "test:backend": "python -m pytest -o pythonpath=backend backend/tests"
+    "sync:build": "npm --prefix frontend run build && node -e \"const fs=require('fs');fs.rmSync('backend/app/static_build',{recursive:true,force:true});fs.cpSync('frontend/dist','backend/app/static_build',{recursive:true});\"",
+    "verify": "npm run sync:build && node scripts/run-python.js -m pytest -c backend/pyproject.toml backend/tests -q",
+    "test": "node scripts/run-python.js -m pytest -c backend/pyproject.toml backend/tests",
+    "test:backend": "node scripts/run-python.js -m pytest -c backend/pyproject.toml backend/tests"
   },
   "keywords": [
     "customer-intelligence",

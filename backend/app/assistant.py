@@ -4,9 +4,12 @@ Real-world prescriptive AI assistant for customer relationship difficulties,
 churn prevention, intervention design, and stakeholder communication drafting.
 """
 
-from typing import Dict, Any, List, Optional
-from app.schemas import CustomerProfile, PrescriptiveAction
+from typing import Any, Dict, List, Optional
+
 from pydantic import BaseModel, Field
+
+from app.schemas import CustomerProfile
+
 
 class AIAssistantRequest(BaseModel):
     problem_type: Optional[str] = Field(default="auto_diagnose", description="auto_diagnose, champion_left, usage_drop, pricing_friction, renewal_cliff, onboarding_stalled, competitor_threat")
@@ -70,7 +73,7 @@ def resolve_customer_issue(request: AIAssistantRequest) -> AIAssistantResolution
         title = f"Executive Champion Transition at {company}"
         severity = "High"
         color = "#d76d3c"
-        summary = f"Loss of key stakeholder relationship creates sudden vulnerability ahead of renewal. Without a sponsor championing ROI, usage drift and contract attrition risk escalate quickly."
+        summary = "Loss of key stakeholder relationship creates sudden vulnerability ahead of renewal. Without a sponsor championing ROI, usage drift and contract attrition risk escalate quickly."
         root_causes = [
             "Primary internal advocate departed or changed departments",
             "Institutional knowledge of product value not documented across broader team",
@@ -137,7 +140,7 @@ def resolve_customer_issue(request: AIAssistantRequest) -> AIAssistantResolution
         outreach = {
             "recipient": f"Lead Administrator at {company}",
             "subject": f"Proactive health check & workflow optimization for {company}",
-            "body": f"Hi [Name],\n\nOur telemetry detected a slight dip in query activity across your workspace over the past few weeks, and I wanted to proactively check in.\n\nOften when we see this pattern, teams have either encountered a workflow bottleneck or recently changed internal procedures. To ensure your team is getting maximum value, I have reserved time with our senior solutions engineer to run a complimentary health audit and optimize your pipelines.\n\nWould you have 20 minutes early next week for a quick diagnostic session?\n\nWarmly,\n[Your Name] | Customer Success Lead"
+            "body": "Hi [Name],\n\nOur telemetry detected a slight dip in query activity across your workspace over the past few weeks, and I wanted to proactively check in.\n\nOften when we see this pattern, teams have either encountered a workflow bottleneck or recently changed internal procedures. To ensure your team is getting maximum value, I have reserved time with our senior solutions engineer to run a complimentary health audit and optimize your pipelines.\n\nWould you have 20 minutes early next week for a quick diagnostic session?\n\nWarmly,\n[Your Name] | Customer Success Lead"
         }
         playbook = [
             "Audit system access logs to see which user seats or integrations stopped firing.",

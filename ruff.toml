@@ -1,0 +1,18 @@
+target-version = "py314"
+line-length = 120
+exclude = [
+  ".venv",
+  "archive",
+  "node_modules",
+  "frontend/dist",
+  "backend/app/static_build",
+  "**/__pycache__",
+  "**/.pytest_cache",
+]
+
+[lint]
+select = ["E", "F", "I", "B"]
+ignore = ["B008", "E402", "E501"]
+
+[lint.isort]
+known-first-party = ["app", "tests", "ml"]

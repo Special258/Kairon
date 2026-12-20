@@ -1,0 +1,118 @@
+{
+  "dataset_name": "IBM Telco Customer Churn",
+  "source_url": "https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv",
+  "license": "IBM Sample Data / Public Benchmark (Educational & Portfolio Use)",
+  "raw_row_count": 7043,
+  "raw_column_count": 21,
+  "target": {
+    "source_column": "Churn",
+    "target_column": "churn",
+    "value_map": {
+      "Yes": 1,
+      "No": 0
+    }
+  },
+  "canonical_feature_mappings": [
+    {
+      "target_column": "customer_id",
+      "source_columns": ["customerID"],
+      "mapping_status": "exact",
+      "rule": "Direct string copy of IBM customerID."
+    },
+    {
+      "target_column": "company_name",
+      "source_columns": ["customerID"],
+      "mapping_status": "identifier_placeholder",
+      "rule": "Format as 'Telco Account {customerID}'. IBM Telco is B2C subscriber data with no business names; synthetic company names are deliberately avoided."
+    },
+    {
+      "target_column": "tenure_months",
+      "source_columns": ["tenure"],
+      "mapping_status": "exact",
+      "rule": "Direct integer copy (range 0..72 months)."
+    },
+    {
+      "target_column": "monthly_charges",
+      "source_columns": ["MonthlyCharges"],
+      "mapping_status": "exact",
+      "rule": "Direct float copy in USD (range $18.25..$118.75)."
+    },
+    {
+      "target_column": "contract_type",
+      "source_columns": ["Contract"],
+      "mapping_status": "categorical_map",
+      "value_map": {
+        "Month-to-month": "Month-to-Month",
+        "One year": "One-Year",
+        "Two year": "Two-Year"
+      }
+    },
+    {
+      "target_column": "payment_method",
+      "source_columns": ["PaymentMethod"],
+      "mapping_status": "categorical_map",
+      "value_map": {
+        "Electronic check": "Electronic Check",
+        "Credit card (automatic)": "Credit Card",
+        "Bank transfer (automatic)": "Bank Transfer",
+        "Mailed check": "Manual Invoice"
+      }
+    },
+    {
+      "target_column": "has_tech_support",
+      "source_columns": ["TechSupport"],
+      "mapping_status": "categorical_map",
+      "value_map": {
+        "Yes": true,
+        "No": false,
+        "No internet service": false
+      }
+    },
+    {
+      "target_column": "feature_adoption_rate",
+      "source_columns": [
+        "MultipleLines",
+        "OnlineSecurity",
+        "OnlineBackup",
+        "DeviceProtection",
+        "TechSupport",
+        "StreamingTV",
+        "StreamingMovies"
+      ],
+      "mapping_status": "derived_proxy",
+      "rule": "round((count(col == 'Yes') / 7) * 100, 1). Quantifies observable add-on bundle depth directly from raw IBM columns without synthetic noise."
+    },
+    {
+      "target_column": "support_tickets_90d",
+      "source_columns": [],
+      "mapping_status": "unmapped_no_equivalent",
+      "rule": "Null (NaN). IBM Telco contains no support ticket volume telemetry; left missing honestly rather than fabricated."
+    },
+    {
+      "target_column": "late_payments_count",
+      "source_columns": [],
+      "mapping_status": "unmapped_no_equivalent",
+      "rule": "Null (NaN). IBM Telco contains no invoice delinquency counts; left missing honestly rather than fabricated."
+    },
+    {
+      "target_column": "usage_trend_pct",
+      "source_columns": [],
+      "mapping_status": "unmapped_no_equivalent",
+      "rule": "Null (NaN). IBM Telco is a single cross-sectional snapshot with no usage-velocity time series; left missing honestly rather than fabricated."
+    },
+    {
+      "target_column": "nps_score",
+      "source_columns": [],
+      "mapping_status": "unmapped_no_equivalent",
+      "rule": "Null (NaN). IBM Telco contains no customer survey / NPS score; left missing honestly rather than fabricated."
+    }
+  ],
+  "additional_preserved_real_columns": [
+    {
+      "target_column": "total_charges",
+      "source_columns": ["TotalCharges"],
+      "mapping_status": "exact_with_coercion",
+      "rule": "Numeric coercion of TotalCharges; 11 whitespace rows (all tenure == 0) become NaN."
+    }
+  ]
+}

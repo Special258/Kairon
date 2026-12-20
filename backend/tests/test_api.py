@@ -2,8 +2,8 @@
 Pre-deployment automated test suite for Kairon ML Analytics API.
 Verifies health, security posture, model inference, explainability, rate limiting, and input sanitization.
 """
-import pytest
 from fastapi.testclient import TestClient
+
 from app.database import init_db
 from app.main import app
 from app.security import SimpleRateLimiter, create_session_token, sanitize_string
@@ -183,6 +183,13 @@ def test_batch_predict_csv():
     assert len(data["predictions"]) == 2
     assert "avg_churn_probability" in data
     assert "total_revenue_at_risk" in data
+    assert "future_forecast" in data
+    c1 = next(p for p in data["predictions"] if p["customer_id"] == "CUST-001")
+    assert c1["tenure_months"] == 18
+    assert c1["feature_adoption_rate"] == 72.0
+    assert c1["usage_trend_pct"] == 10.0
+    client.delete("/api/accounts/CUST-001", headers=DEMO_HEADERS)
+    client.delete("/api/accounts/CUST-002", headers=DEMO_HEADERS)
 
 
 def test_batch_predict_invalid_extension():
@@ -332,3 +339,32 @@ def test_predict_batch_arbitrary_csv():
     assert acme["monthly_charges"] == 1200.0
     assert acme["support_tickets_90d"] == 4
     assert acme["nps_score"] == 3
+    for p in data["predictions"]:
+        client.delete(f"/api/accounts/{p['customer_id']}", headers=DEMO_HEADERS)
+
+
+def test_workflows_and_prediction_history_endpoints():
+    wf_res = client.put(
+        "/api/workflows/test_wf_acc",
+        json={
+            "status": "In progress",
+            "owner": "QA Lead",
+            "actionTitle": "Propose annual commitment incentive",
+            "outcome": "Executive QBR booked",
+        },
+        headers=DEMO_HEADERS,
+    )
+    assert wf_res.status_code == 200
+    saved = wf_res.json()
+    assert saved["status"] == "In progress"
+    assert saved["owner"] == "QA Lead"
+
+    list_res = client.get("/api/workflows", headers=DEMO_HEADERS)
+    assert list_res.status_code == 200
+    workflows = list_res.json()
+    assert "test_wf_acc" in workflows
+    assert workflows["test_wf_acc"]["outcome"] == "Executive QBR booked"
+
+    hist_res = client.get("/api/predictions/history?limit=10", headers=DEMO_HEADERS)
+    assert hist_res.status_code == 200
+    assert isinstance(hist_res.json(), list)

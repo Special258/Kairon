@@ -53,6 +53,10 @@ htmlcov/
 .env.test.local
 .env.production.local
 *.pem
+*.key
+.kairon_master.key
+backend/vaults/
+backend/backups/
 
 # IDEs & System files
 .vscode/

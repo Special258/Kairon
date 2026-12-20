@@ -21,7 +21,7 @@ export interface RegisteredUser {
   workspaceName: string;
   role: string;
   createdAt: string;
-  provider?: 'password' | 'google';
+  provider?: 'password' | 'google' | 'github';
   avatarUrl?: string;
   twoFactorVerified?: boolean;
   securityPin?: string;
@@ -31,20 +31,7 @@ export function getRegisteredUsers(): RegisteredUser[] {
   try {
     const raw = localStorage.getItem(REGISTERED_ACCOUNTS_KEY);
     if (raw === null) {
-      const initialDemo: RegisteredUser = {
-        id: 'user-demo-001',
-        email: 'demo@kairon.io',
-        name: 'Demo Executive',
-        password: 'kairon2026',
-        workspaceName: 'Demo Retention Studio',
-        role: 'Customer Success Director',
-        createdAt: new Date().toISOString(),
-        provider: 'password',
-        twoFactorVerified: true,
-        securityPin: '1234'
-      };
-      localStorage.setItem(REGISTERED_ACCOUNTS_KEY, JSON.stringify([initialDemo]));
-      return [initialDemo];
+      return [];
     }
     const list = JSON.parse(raw);
     return Array.isArray(list) ? list : [];
@@ -178,10 +165,15 @@ export function resetUserPassword(email: string, newPassword: string): Registere
   return users[index];
 }
 
-export function syncGoogleUser(email: string, name?: string, workspaceName?: string): RegisteredUser {
+export function syncGoogleUser(
+  email: string,
+  name?: string,
+  workspaceName?: string,
+  provider: 'google' | 'github' = 'google',
+): RegisteredUser {
   const cleanEmail = (email || '').trim().toLowerCase();
   if (!cleanEmail || !cleanEmail.includes('@')) {
-    throw new Error('Please enter a valid Google Workspace email address.');
+    throw new Error('Please enter a valid account email address.');
   }
 
   const existing = findRegisteredUser(cleanEmail);
@@ -189,6 +181,10 @@ export function syncGoogleUser(email: string, name?: string, workspaceName?: str
     if (name?.trim() && !existing.name) {
       existing.name = name.trim();
     }
+    if (existing.provider !== provider) {
+      existing.provider = provider;
+    }
+    saveRegisteredUsers(getRegisteredUsers().map(u => (u.email.toLowerCase() === cleanEmail ? existing : u)));
     saveLocalSession(existing.name, existing.email, existing.workspaceName);
     return existing;
   }
@@ -197,14 +193,14 @@ export function syncGoogleUser(email: string, name?: string, workspaceName?: str
   const cleanWs = (workspaceName || '').trim() || `${cleanName.split(' ')[0]}'s Workspace`;
 
   const newUser: RegisteredUser = {
-    id: 'user-google-' + Date.now().toString(36),
+    id: `user-${provider}-` + Date.now().toString(36),
     email: cleanEmail,
     name: cleanName,
     password: '',
     workspaceName: cleanWs,
-    role: 'Customer Success Manager',
+    role: 'Customer Success Lead',
     createdAt: new Date().toISOString(),
-    provider: 'google'
+    provider
   };
 
   const list = getRegisteredUsers();
@@ -391,7 +387,6 @@ export function createLocalSession(name?: string, email?: string, workspaceName?
 
 export async function signInWithPassword(email: string, password: string, customUsername?: string, securityPin?: string): Promise<Session | null> {
   const cleanEmail = email.trim();
-  const explicitName = customUsername?.trim() || getStoredCustomUsername() || parseNameFromEmail(cleanEmail);
   if (customUsername?.trim()) {
     localStorage.setItem(CUSTOM_USERNAME_KEY, customUsername.trim());
   }
@@ -470,10 +465,27 @@ export async function signInWithGoogle(): Promise<void> {
   }
 }
 
+export async function signInWithGithub(): Promise<void> {
+  if (supabase && authProvider === 'supabase') {
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'github',
+        options: { redirectTo: authRedirectUrl }
+      });
+      if (!error) return;
+      console.warn('Supabase GitHub OAuth error:', error.message);
+    } catch (err) {
+      console.warn('Supabase GitHub OAuth exception:', err);
+    }
+  }
+}
+
 export async function signOutUser() {
   localStorage.setItem('kairon_explicit_logout', 'true');
   localStorage.removeItem(LOCAL_SESSION_KEY);
   localStorage.removeItem(LEGACY_DEMO_KEY);
+  localStorage.removeItem(CUSTOM_USERNAME_KEY);
+  localStorage.removeItem('kairon_workspace_name');
   window.dispatchEvent(new CustomEvent('kairon-auth-change'));
   if (!supabase) return;
   const { error } = await supabase.auth.signOut();

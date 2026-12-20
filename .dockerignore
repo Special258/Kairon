@@ -1,0 +1,17 @@
+.git
+.venv
+.pytest_cache
+__pycache__
+**/__pycache__
+frontend/node_modules
+node_modules
+backend/kairon.db
+backend/app/static_build
+backend/.env
+.env
+frontend/.env
+docs/figures/*.tmp
+archive
+*.png
+!frontend/public/**
+!docs/figures/**

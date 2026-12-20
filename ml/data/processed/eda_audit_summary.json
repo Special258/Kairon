@@ -1,0 +1,84 @@
+{
+  "real_telco_eda": {
+    "rows": 7043,
+    "positive_churn": 1869,
+    "negative_retained": 5174,
+    "churn_rate_pct": 26.54,
+    "duplicate_customer_ids": 0,
+    "duplicate_rows_exact": 0,
+    "missing_counts": {
+      "customer_id": 0,
+      "company_name": 0,
+      "tenure_months": 0,
+      "monthly_charges": 0,
+      "contract_type": 0,
+      "payment_method": 0,
+      "has_tech_support": 0,
+      "feature_adoption_rate": 0,
+      "support_tickets_90d": 7043,
+      "late_payments_count": 7043,
+      "usage_trend_pct": 7043,
+      "nps_score": 7043,
+      "total_charges": 11,
+      "churn": 0
+    },
+    "churn_by_contract_pct": {
+      "Month-to-Month": 42.71,
+      "One-Year": 11.27,
+      "Two-Year": 2.83
+    },
+    "churn_by_payment_pct": {
+      "Bank Transfer": 16.71,
+      "Credit Card": 15.24,
+      "Electronic Check": 45.29,
+      "Manual Invoice": 19.11
+    },
+    "churn_by_tech_support_pct": {
+      "False": 31.19,
+      "True": 15.17
+    },
+    "churn_by_tenure_bucket_pct": {
+      "0-6m": 52.94,
+      "7-12m": 35.89,
+      "13-24m": 28.71,
+      "25-48m": 20.39,
+      "49m+": 9.51
+    },
+    "churn_by_internet_service_raw_pct": {
+      "DSL": 18.96,
+      "Fiber optic": 41.89,
+      "No": 7.4
+    },
+    "numeric_corr_with_churn": {
+      "tenure_months": -0.3522,
+      "monthly_charges": 0.1934,
+      "feature_adoption_rate": -0.0695,
+      "total_charges": -0.1995
+    },
+    "total_charges_vs_tenure_x_mrr_corr": 0.9996
+  },
+  "legacy_leakage_audit": {
+    "legacy_rows": 3500,
+    "legacy_churn_rate_pct": 37.71,
+    "legacy_exact_row_duplicates": 0,
+    "legacy_company_name_duplicates": 3180,
+    "legacy_feature_duplicates": 0,
+    "legacy_contains_latent_oracle_column": true,
+    "legacy_latent_oracle_auc": 1.0,
+    "legacy_hard_threshold_determinism_pct": 100.0,
+    "legacy_synth_logreg_5fold_cv_auc_mean": 0.988,
+    "legacy_synth_logreg_5fold_cv_auc_std": 0.0016,
+    "real_telco_dummy_5fold_auc_mean": 0.5,
+    "real_telco_dummy_5fold_accuracy_mean": 0.7346,
+    "real_telco_logreg_5fold_auc_mean": 0.8354,
+    "real_telco_logreg_5fold_auc_std": 0.0111,
+    "real_telco_logreg_5fold_accuracy_mean": 0.7913
+  },
+  "generated_figures": [
+    "docs/figures/eda_01_class_imbalance_and_missingness.png",
+    "docs/figures/eda_02_distributions_tenure_charges.png",
+    "docs/figures/eda_03_churn_by_segments.png",
+    "docs/figures/eda_04_correlation_heatmap.png",
+    "docs/figures/eda_05_leakage_audit_synthetic_vs_real.png"
+  ]
+}

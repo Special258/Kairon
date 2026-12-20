@@ -1,0 +1,108 @@
+name: Kairon Full-Stack CI & ML Regression Guard
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  backend-and-ml:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Run full pytest suite (including API route sync & auth guards)
+        env:
+          ENV: development
+          JWT_SECRET: ci-test-jwt-secret-key-64-chars-long-for-validation-only-0001
+          OTP_HMAC_SECRET: ci-test-otp-hmac-secret-key-64-chars-long-for-validation-0002
+          SEED_DEMO_USER: "false"
+        run: |
+          python -m pytest -c backend/pyproject.toml backend/tests -v
+
+      - name: ML Metric-Regression Guard (Held-Out ROC-AUC >= 0.82)
+        run: |
+          python -c "
+          import json
+          meta = json.load(open('backend/models/metadata.json'))
+          auc = float(meta['roc_auc'])
+          print(f'Verified held-out ROC-AUC: {auc:.4f} ({meta[\"model_name\"]})')
+          assert auc >= 0.82, f'Model ROC-AUC regressed below 0.82: {auc}'
+          "
+
+  frontend-quality:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript strict typecheck
+        run: npx tsc --noEmit
+
+      - name: Production Vite bundle check
+        run: npm run build
+
+      - name: Verify unified static_build parity
+        working-directory: .
+        run: |
+          diff -q frontend/dist/index.html backend/app/static_build/index.html
+
+  unified-container-smoke:
+    needs: [backend-and-ml, frontend-quality]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build unified production container
+        run: docker build -t kairon-ci:latest .
+
+      - name: Boot container and verify Page 1, Page 2, and API health
+        run: |
+          docker run -d -p 8000:8000 \
+            -e ENV=production \
+            -e COOKIE_SECURE=false \
+            -e SEED_DEMO_USER=false \
+            -e JWT_SECRET=ci-prod-smoke-jwt-secret-64-chars-00000000000000000000000000001 \
+            -e OTP_HMAC_SECRET=ci-prod-smoke-otp-secret-64-chars-000000000000000000000000001 \
+            -e ALLOWED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000 \
+            --name kairon-smoke kairon-ci:latest
+          trap 'docker rm -f kairon-smoke' EXIT
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:8000/api/health; then
+              break
+            fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:8000/api/health
+          curl -sf http://127.0.0.1:8000/ | grep -q 'id="root"'
+          curl -sfI http://127.0.0.1:8000/dashboard | grep -iq 'cache-control: no-store'
+
+  # Continuous Delivery note:
+  # Connect Special258/Kairon in Vercel Dashboard (Project -> Settings -> Git) for automatic
+  # preview & production deployments without storing VERCEL_TOKEN secrets in ci.yml.

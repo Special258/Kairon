@@ -1,5 +1,7 @@
-from typing import List, Dict, Any, Optional
+from typing import Any, Dict, List, Optional
+
 from pydantic import BaseModel, Field
+
 
 class CustomerProfile(BaseModel):
     customer_id: Optional[str] = Field(default="CUST-8821")
@@ -42,6 +44,7 @@ class PredictionResponse(BaseModel):
     retention_playbook: List[PrescriptiveAction]
     model_version: str
     model_name: str
+    shap_base_value_pct: Optional[float] = None
 
 class WhatIfSimulationRequest(BaseModel):
     baseline: CustomerProfile
@@ -67,6 +70,143 @@ class ModelMetrics(BaseModel):
     feature_importances: List[Dict[str, Any]]
     total_training_samples: int
     test_samples: int
+    # Additive Phase 3 rigorous modeling diagnostics (optional for backward compatibility)
+    pipeline_mode: Optional[str] = None
+    pr_auc: Optional[float] = None
+    brier_score: Optional[float] = None
+    decision_threshold: Optional[float] = None
+    cost_matrix: Optional[Dict[str, float]] = None
+    test_business_cost: Optional[Dict[str, Any]] = None
+    confidence_intervals_95: Optional[Dict[str, Dict[str, float]]] = None
+    calibration_summary: Optional[Dict[str, Any]] = None
+    class_weight_vs_smote: Optional[List[Dict[str, Any]]] = None
+    all_model_evaluations: Optional[Dict[str, Any]] = None
+    training_dataset: Optional[str] = None
+    generated_figures: Optional[List[str]] = None
+    global_shap_importances: Optional[List[Dict[str, Any]]] = None
+    shap_base_value_pct: Optional[float] = None
+
+
+class ThresholdRoiRequest(BaseModel):
+    customer_value_usd: float = Field(default=1200.0, gt=0.0, le=1000000.0)
+    retention_offer_cost_usd: float = Field(default=150.0, gt=0.0, le=500000.0)
+
+
+class ThresholdRoiCurvePoint(BaseModel):
+    threshold: float
+    total_cost_usd: float
+    cost_per_account_usd: float
+    expected_savings_vs_050_usd: float
+    recall: float
+    precision: float
+    false_negatives: int
+    false_positives: int
+    true_positives: int
+
+
+class ThresholdRoiResponse(BaseModel):
+    customer_value_usd: float
+    retention_offer_cost_usd: float
+    bayes_theoretical_threshold: float
+    optimal_threshold: float
+    min_total_cost_usd: float
+    cost_per_account_usd: float
+    naive_050_cost_usd: float
+    expected_savings_vs_050_usd: float
+    savings_pct_vs_050: float
+    recall_at_optimal: float
+    precision_at_optimal: float
+    true_positives_at_optimal: int
+    false_positives_at_optimal: int
+    false_negatives_at_optimal: int
+    evaluated_sample_count: int
+    cost_curve: List[ThresholdRoiCurvePoint]
+
+
+class SegmentFairnessSlice(BaseModel):
+    segment: str
+    count: int
+    churn_events: int
+    observed_churn_rate_pct: float
+    mean_predicted_prob_pct: float
+    flagged_rate_pct: float
+    tpr_recall_pct: Optional[float] = None
+    fpr_pct: Optional[float] = None
+    brier_score: float
+    calibration_gap_pts: float
+
+
+class FairnessDimensionSummary(BaseModel):
+    dimension_key: str
+    dimension_label: str
+    decision_threshold: float
+    max_tpr_gap_pts: float
+    max_fpr_gap_pts: float
+    max_calibration_gap_pts: float
+    calibration_verdict: str
+    slices: List[SegmentFairnessSlice]
+
+
+class ModelTransparencyResponse(BaseModel):
+    model_name: str
+    version: str
+    data_source: Dict[str, Any]
+    metrics_with_ci: Dict[str, Any]
+    intended_use: List[str]
+    out_of_scope: List[str]
+    limitations: List[str]
+    fairness_notes: str
+    fairness_dimensions: List[FairnessDimensionSummary]
+
+
+class KSelectionSweepPoint(BaseModel):
+    k: int
+    inertia: float
+    silhouette_score: float
+    selected: bool
+
+
+class SegmentationPersona(BaseModel):
+    cluster_id: int
+    persona_name: str
+    rfm_posture: str
+    risk_profile: str
+    playbook: List[str]
+    train_count: int
+    mean_tenure_months: float
+    mean_monthly_charges: float
+    mean_adoption_pct: float
+    long_term_contract_pct: float
+    observed_train_churn_pct: float
+    portfolio_count: int
+    portfolio_share_pct: float
+    portfolio_avg_churn_prob: float
+    portfolio_total_mrr: float
+    sample_companies: List[str]
+
+
+class PortfolioSegmentationResponse(BaseModel):
+    chosen_k: int
+    selected_silhouette_score: float
+    selected_inertia: float
+    justification: str
+    features_used: List[str]
+    total_portfolio_accounts: int
+    k_selection_sweep: List[KSelectionSweepPoint]
+    personas: List[SegmentationPersona]
+
+
+class RetentionCopilotRequest(BaseModel):
+    query: str = Field(..., min_length=1, max_length=1200)
+
+
+class RetentionCopilotResponse(BaseModel):
+    answer: str
+    cited_accounts: List[Dict[str, Any]]
+    tools_executed: List[str]
+    draft_email: Optional[Dict[str, str]] = None
+    grounded_data_only: bool = True
+    refused: bool = False
 
 class DatasetSummary(BaseModel):
     total_customers: int

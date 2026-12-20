@@ -6,29 +6,52 @@ Never uses personal SMTP accounts, personal email addresses, or Google branding.
 Never logs, stores, or leaks plaintext verification codes in subjects or telemetry.
 """
 
+import asyncio
 import html
 import os
+import smtplib
 from datetime import datetime, timezone
+from email.message import EmailMessage
 from typing import Any, Dict, Optional
 
 import httpx
 from dotenv import load_dotenv
 
 _BACKEND_ENV_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".env"))
+_ROOT_ENV_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 if os.path.exists(_BACKEND_ENV_PATH):
     load_dotenv(_BACKEND_ENV_PATH, override=False)
+if os.path.exists(_ROOT_ENV_PATH):
+    load_dotenv(_ROOT_ENV_PATH, override=False)
 
 
 class EmailDeliveryError(Exception):
     """Raised when the transactional email provider fails or is unreachable."""
 
 
+def _mask_email_address(address: str) -> str:
+    clean = (address or "").strip()
+    if "@" not in clean:
+        return ""
+    local, domain = clean.split("@", 1)
+    if len(local) <= 2:
+        masked = local[0] + "*" * max(1, len(local) - 1) if local else "*"
+    else:
+        masked = f"{local[:2]}{'*' * min(5, len(local) - 2)}{local[-1]}"
+    return f"{masked}@{domain}"
+
+
 def get_mailer_config() -> Dict[str, str]:
-    """Reads transactional email configuration purely from environment variables."""
+    """Reads transactional API and SMTP email configuration purely from environment variables."""
     provider = (os.getenv("EMAIL_PROVIDER", "resend") or "resend").strip().lower()
     domain = (os.getenv("EMAIL_DOMAIN", "yourdomain.com") or "yourdomain.com").strip().lower()
     from_name = (os.getenv("EMAIL_FROM_NAME", "Kairon") or "Kairon").strip()
-    from_address = (os.getenv("EMAIL_FROM_ADDRESS", "") or f"no-reply@{domain}").strip().lower()
+    smtp_user = (os.getenv("SMTP_USER", "") or "").strip()
+    smtp_password = (os.getenv("SMTP_PASSWORD", "") or "").replace(" ", "").strip()
+    smtp_host = (os.getenv("SMTP_HOST", "smtp.gmail.com") or "smtp.gmail.com").strip()
+    smtp_port = (os.getenv("SMTP_PORT", "587") or "587").strip()
+    default_from = smtp_user.lower() if (provider in ("smtp", "gmail") or (smtp_user and smtp_password)) else f"no-reply@{domain}"
+    from_address = (os.getenv("EMAIL_FROM_ADDRESS", "") or default_from).strip().lower()
     api_key = (os.getenv("EMAIL_API_KEY", "") or "").strip()
     reply_to = (os.getenv("EMAIL_REPLY_TO", "") or "").strip()
     return {
@@ -38,6 +61,10 @@ def get_mailer_config() -> Dict[str, str]:
         "from_address": from_address,
         "api_key": api_key,
         "reply_to": reply_to,
+        "smtp_host": smtp_host,
+        "smtp_port": smtp_port,
+        "smtp_user": smtp_user,
+        "smtp_password": smtp_password,
     }
 
 
@@ -208,16 +235,115 @@ def _build_provider_request(
     )
 
 
+def get_mailer_delivery_status() -> Dict[str, Any]:
+    """Returns non-secret live status of OTP email dispatch & Google OAuth configuration."""
+    cfg = get_mailer_config()
+    live_smtp = bool(cfg["smtp_user"] and cfg["smtp_password"])
+    live_api = bool(cfg["api_key"])
+    google_client_id = (os.getenv("GOOGLE_CLIENT_ID", "") or "").strip()
+
+    if cfg["provider"] in ("smtp", "gmail") or (not live_api and live_smtp):
+        mode = "smtp_tls" if live_smtp else "dev_console"
+        provider_label = "smtp"
+        sender = cfg["smtp_user"] if live_smtp else cfg["from_address"]
+    else:
+        mode = "transactional_api" if live_api else "dev_console"
+        provider_label = cfg["provider"]
+        sender = cfg["from_address"]
+
+    return {
+        "email_configured": bool(live_smtp or live_api),
+        "delivery_mode": mode,
+        "provider": provider_label,
+        "sender_masked": _mask_email_address(sender) if (live_smtp or live_api) else "",
+        "smtp_host": cfg["smtp_host"] if live_smtp else "",
+        "google_oauth_configured": bool(google_client_id),
+        "google_client_id": google_client_id,
+    }
+
+
+def _send_via_smtp_sync(cfg: Dict[str, str], to_email: str, content: Dict[str, str]) -> None:
+    """Synchronous SMTP dispatch supporting STARTTLS (587) and SSL (465)."""
+    from_addr = cfg["from_address"]
+    if (
+        "@" not in from_addr
+        or from_addr.endswith("@yourdomain.com")
+        or from_addr.endswith("@kairon.local")
+    ):
+        from_addr = cfg["smtp_user"]
+
+    msg = EmailMessage()
+    msg["Subject"] = content["subject"]
+    msg["From"] = _format_from_header(cfg["from_name"], from_addr)
+    msg["To"] = to_email
+    if cfg["reply_to"]:
+        msg["Reply-To"] = cfg["reply_to"]
+    msg.set_content(content["text"])
+    msg.add_alternative(content["html"], subtype="html")
+
+    port = int(cfg["smtp_port"] or "587")
+    host = cfg["smtp_host"] or "smtp.gmail.com"
+    if port == 465:
+        with smtplib.SMTP_SSL(host, port, timeout=12) as server:
+            server.login(cfg["smtp_user"], cfg["smtp_password"])
+            server.send_message(msg)
+    else:
+        with smtplib.SMTP(host, port, timeout=12) as server:
+            server.ehlo()
+            server.starttls()
+            server.ehlo()
+            server.login(cfg["smtp_user"], cfg["smtp_password"])
+            server.send_message(msg)
+
+
 async def send_otp_email(
     to_email: str,
     code: str,
     expires_minutes: int = 10,
     transport: Optional[httpx.AsyncBaseTransport] = None,
 ) -> Dict[str, Any]:
-    """Dispatches an OTP email asynchronously via the configured transactional provider."""
+    """Dispatches an OTP email asynchronously via configured SMTP or transactional API provider."""
     cfg = get_mailer_config()
     env_mode = (os.getenv("ENV", "production") or "production").strip().lower()
     content = build_otp_email_content(code=code, expires_minutes=expires_minutes)
+
+    use_smtp = (cfg["provider"] in ("smtp", "gmail")) or (
+        not cfg["api_key"] and bool(cfg["smtp_user"]) and bool(cfg["smtp_password"])
+    )
+    if use_smtp:
+        if not cfg["smtp_user"] or not cfg["smtp_password"]:
+            if env_mode == "development":
+                return {
+                    "delivered": False,
+                    "provider": "smtp",
+                    "from_header": _format_from_header(cfg["from_name"], cfg["from_address"]),
+                    "mode": "dev_console",
+                    "message": "Development mode active; check server console for the verification code.",
+                }
+            raise EmailDeliveryError(
+                "SMTP credentials are not configured on the server. Please contact support."
+            )
+        try:
+            await asyncio.to_thread(_send_via_smtp_sync, cfg, to_email, content)
+        except smtplib.SMTPAuthenticationError as exc:
+            print(
+                "[KAIRON MAILER] SMTP authentication failed — check SMTP_USER and 16-char Gmail App Password (2-Step Verification required)."
+            )
+            raise EmailDeliveryError(
+                "Gmail SMTP rejected the sender credentials. Enable 2-Step Verification and set a 16-char Google App Password in SMTP_PASSWORD."
+            ) from exc
+        except Exception as exc:
+            print(f"[KAIRON MAILER] SMTP dispatch error: {type(exc).__name__}")
+            raise EmailDeliveryError(
+                "We couldn't deliver the verification email via SMTP. Check sender credentials and try again."
+            ) from exc
+        return {
+            "delivered": True,
+            "provider": "smtp",
+            "from_header": _format_from_header(cfg["from_name"], cfg["smtp_user"]),
+            "mode": "smtp_tls",
+            "message": "Verification email dispatched.",
+        }
 
     if not cfg["api_key"]:
         if env_mode == "development":

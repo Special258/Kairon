@@ -1,20 +1,20 @@
 """Comprehensive verification tests for Kairon CSPRNG OTP, email dispatch, and session security."""
 
 import json
-import os
-import sqlite3
 from collections import Counter
 from datetime import datetime, timedelta, timezone
+from typing import Any, Dict
 
 import httpx
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app import auth_service
 from app.database import get_db_connection, init_db
-from app.mailer import EmailDeliveryError, build_otp_email_content, send_otp_email
+from app.mailer import EmailDeliveryError, send_otp_email
 from app.main import app
-from app.security import SESSION_COOKIE_NAME
+from app.security import SESSION_COOKIE_NAME, rate_limiter
 
 
 @pytest.fixture()
@@ -33,11 +33,14 @@ def isolated_env(tmp_path, monkeypatch):
     monkeypatch.setenv("EMAIL_FROM_ADDRESS", "no-reply@yourdomain.com")
     monkeypatch.delenv("EMAIL_REPLY_TO", raising=False)
 
-    # Reset per-IP OTP limiters cleanly for deterministic testing
+    # Reset per-IP limiters cleanly before & after isolated tests so downstream suites stay deterministic
     auth_service.otp_ip_request_limiter.requests.clear()
     auth_service.otp_ip_verify_limiter.requests.clear()
+    auth_service.login_ip_limiter.requests.clear()
+    rate_limiter.requests.clear()
     init_db()
-    return db_file
+    yield db_file
+    rate_limiter.requests.clear()
 
 
 def test_csprng_10000_otp_codes_statistical_integrity():
@@ -69,7 +72,7 @@ def test_csprng_10000_otp_codes_statistical_integrity():
 @pytest.mark.anyio
 async def test_transactional_email_payload_and_graceful_failure(isolated_env):
     """Verifies Kairon sender headers, zero personal/Google content, and graceful error handling."""
-    captured = {}
+    captured: Dict[str, Any] = {}
 
     async def mock_handler(request: httpx.Request) -> httpx.Response:
         captured["url"] = str(request.url)
@@ -153,7 +156,7 @@ async def test_otp_lifecycle_invalidation_expiry_lockout_ratelimits_and_zero_pla
     assert code1 not in out
 
     # 2. Immediate second request is blocked by 60s cooldown
-    with pytest.raises(Exception) as cooldown_err:
+    with pytest.raises(HTTPException) as cooldown_err:
         await auth_service.request_otp_challenge(email, "10.0.0.1", transport=transport)
     assert cooldown_err.value.status_code == 429
 
@@ -168,7 +171,7 @@ async def test_otp_lifecycle_invalidation_expiry_lockout_ratelimits_and_zero_pla
     code2 = sent_codes[-1]
     assert code1 != code2
 
-    with pytest.raises(Exception) as old_err:
+    with pytest.raises(HTTPException) as old_err:
         auth_service.verify_otp_challenge(email, code1, "10.0.0.1")
     assert old_err.value.status_code == 400
 
@@ -183,18 +186,18 @@ async def test_otp_lifecycle_invalidation_expiry_lockout_ratelimits_and_zero_pla
     # 4. Wrong attempt lockout (5 wrong attempts invalidate challenge)
     for _ in range(4):
         wrong = "000000" if code2b != "000000" else "999999"
-        with pytest.raises(Exception) as bad_err:
+        with pytest.raises(HTTPException) as bad_err:
             auth_service.verify_otp_challenge(email, wrong, "10.0.0.1")
         assert bad_err.value.status_code == 400
 
     # 5th wrong attempt triggers 429 lockout
     wrong = "000000" if code2b != "000000" else "999999"
-    with pytest.raises(Exception) as lock_err:
+    with pytest.raises(HTTPException) as lock_err:
         auth_service.verify_otp_challenge(email, wrong, "10.0.0.1")
     assert lock_err.value.status_code == 429
 
     # Even submitting the real code2b now must fail because challenge is locked/invalidated
-    with pytest.raises(Exception) as post_lock_err:
+    with pytest.raises(HTTPException) as post_lock_err:
         auth_service.verify_otp_challenge(email, code2b, "10.0.0.1")
     assert post_lock_err.value.status_code == 400
 
@@ -211,7 +214,7 @@ async def test_otp_lifecycle_invalidation_expiry_lockout_ratelimits_and_zero_pla
         conn.execute("UPDATE otp_challenges SET expires_at = ? WHERE used = 0 AND invalidated = 0", (expired_iso,))
         conn.commit()
 
-    with pytest.raises(Exception) as exp_err:
+    with pytest.raises(HTTPException) as exp_err:
         auth_service.verify_otp_challenge(email, code3, "10.0.0.1")
     assert exp_err.value.status_code == 400
     assert "expired" in exp_err.value.detail.lower()
@@ -228,7 +231,7 @@ async def test_otp_lifecycle_invalidation_expiry_lockout_ratelimits_and_zero_pla
         conn.execute("UPDATE otp_request_events SET created_at = ?", (past,))
         conn.commit()
 
-    with pytest.raises(Exception) as hourly_err:
+    with pytest.raises(HTTPException) as hourly_err:
         await auth_service.request_otp_challenge(email, "10.0.0.1", transport=transport)
     assert hourly_err.value.status_code == 429
     assert "5 verification requests per hour" in hourly_err.value.detail
@@ -239,7 +242,7 @@ async def test_otp_lifecycle_invalidation_expiry_lockout_ratelimits_and_zero_pla
     assert user["email"] == normalized
     assert user["email_verified"] is True
 
-    with pytest.raises(Exception) as replay_err:
+    with pytest.raises(HTTPException) as replay_err:
         auth_service.verify_otp_challenge(email, code5, "10.0.0.1")
     assert replay_err.value.status_code == 400
 
@@ -307,3 +310,466 @@ def test_full_end_to_end_otp_login_session_protected_route_and_logout(isolated_e
     replay_client.cookies.set(SESSION_COOKIE_NAME, saved_cookie)
     replayed_resp = replay_client.get("/api/auth/me")
     assert replayed_resp.status_code == 401
+
+
+def test_password_login_enforces_pin_when_configured(isolated_env, monkeypatch):
+    """Accounts configured with a 4-digit PIN must reject logins missing or supplying an invalid PIN."""
+    captured_codes: list[str] = []
+
+    async def mock_send_otp_email(to_email: str, code: str, expires_minutes: int = 10, transport=None):
+        captured_codes.append(code)
+        return {"delivered": True, "provider": "resend", "mode": "transactional_api"}
+
+    monkeypatch.setattr(auth_service, "send_otp_email", mock_send_otp_email)
+
+    client = TestClient(app)
+    assert client.post("/api/auth/otp/request", json={"email": "pinuser@kairon.io", "purpose": "signup"}).status_code == 200
+    verify_resp = client.post(
+        "/api/auth/otp/verify",
+        json={
+            "email": "pinuser@kairon.io",
+            "code": captured_codes[-1],
+            "name": "PIN Guarded User",
+            "password": "StrongPassword!2026",
+            "pin": "4829",
+        },
+    )
+    assert verify_resp.status_code == 200
+
+    login_client = TestClient(app)
+    # Omitting PIN or sending empty/wrong PIN must fail 401
+    assert login_client.post("/api/auth/login", json={"email": "pinuser@kairon.io", "password": "StrongPassword!2026"}).status_code == 401
+    assert login_client.post("/api/auth/login", json={"email": "pinuser@kairon.io", "password": "StrongPassword!2026", "pin": ""}).status_code == 401
+    assert login_client.post("/api/auth/login", json={"email": "pinuser@kairon.io", "password": "StrongPassword!2026", "pin": "0000"}).status_code == 401
+
+    # Valid password + exact PIN succeeds
+    ok_resp = login_client.post("/api/auth/login", json={"email": "pinuser@kairon.io", "password": "StrongPassword!2026", "pin": "4829"})
+    assert ok_resp.status_code == 200
+    assert ok_resp.json()["authenticated"] is True
+
+
+def test_otp_backed_password_reset_revokes_prior_sessions(isolated_env, monkeypatch):
+    """OTP password reset updates credentials in SQLite, revokes old cookies, and allows new login."""
+    captured_codes: list[str] = []
+
+    async def mock_send_otp_email(to_email: str, code: str, expires_minutes: int = 10, transport=None):
+        captured_codes.append(code)
+        return {"delivered": True, "provider": "resend", "mode": "transactional_api"}
+
+    monkeypatch.setattr(auth_service, "send_otp_email", mock_send_otp_email)
+    monkeypatch.setattr(auth_service, "OTP_RESEND_COOLDOWN_SECONDS", 0)
+
+    client = TestClient(app)
+    assert client.post("/api/auth/otp/request", json={"email": "resetuser@gmail.com", "purpose": "signup"}).status_code == 200
+    v_resp = client.post(
+        "/api/auth/otp/verify",
+        json={
+            "email": "resetuser@gmail.com",
+            "code": captured_codes[-1],
+            "name": "Gmail Reset User",
+            "password": "OldPassword123",
+            "pin": "1111",
+        },
+    )
+    assert v_resp.status_code == 200
+    prior_cookie = v_resp.cookies[SESSION_COOKIE_NAME]
+
+    # Request reset OTP
+    assert client.post("/api/auth/otp/request", json={"email": "resetuser@gmail.com", "purpose": "login"}).status_code == 200
+    reset_code = captured_codes[-1]
+
+    # Wrong OTP fails
+    bad_reset = client.post(
+        "/api/auth/password/reset",
+        json={"email": "resetuser@gmail.com", "code": "000000", "new_password": "NewPassword456", "new_pin": "9876"},
+    )
+    assert bad_reset.status_code == 400
+
+    # Valid OTP updates credentials
+    good_reset = client.post(
+        "/api/auth/password/reset",
+        json={"email": "resetuser@gmail.com", "code": reset_code, "new_password": "NewPassword456", "new_pin": "9876"},
+    )
+    assert good_reset.status_code == 200
+    assert good_reset.json()["success"] is True
+
+    # Old session cookie is revoked after reset
+    stale_client = TestClient(app)
+    stale_client.cookies.set(SESSION_COOKIE_NAME, prior_cookie)
+    assert stale_client.get("/api/auth/me").status_code == 401
+
+    # Old password rejected, new password + new PIN accepted
+    fresh_client = TestClient(app)
+    assert fresh_client.post("/api/auth/login", json={"email": "resetuser@gmail.com", "password": "OldPassword123", "pin": "1111"}).status_code == 401
+    assert fresh_client.post("/api/auth/login", json={"email": "resetuser@gmail.com", "password": "NewPassword456", "pin": "9876"}).status_code == 200
+
+
+def test_signup_and_google_authorize_issue_valid_sessions(isolated_env):
+    """Direct signup & Google/Gmail Workspace authorization mint verified HttpOnly cookies."""
+    client = TestClient(app)
+
+    # 1. Signup sets cookie & blocks duplicate signup
+    s_resp = client.post(
+        "/api/auth/signup",
+        json={
+            "email": "newfounder@kairon.io",
+            "password": "FounderPassword99",
+            "pin": "5678",
+            "name": "New Founder",
+            "workspace_name": "Founder Studio",
+        },
+    )
+    assert s_resp.status_code == 200
+    assert s_resp.json()["authenticated"] is True
+    assert SESSION_COOKIE_NAME in s_resp.cookies
+    assert client.get("/api/auth/me").status_code == 200
+
+    dup_resp = client.post(
+        "/api/auth/signup",
+        json={
+            "email": "newfounder@kairon.io",
+            "password": "FounderPassword99",
+            "pin": "5678",
+            "name": "New Founder",
+        },
+    )
+    assert dup_resp.status_code == 409
+
+    # 2. Gmail / Google authorization issues a genuine authenticated session
+    g_client = TestClient(app)
+    g_resp = g_client.post(
+        "/api/auth/google/authorize",
+        json={"email": "jalpatel798@gmail.com", "name": "Jal Patel"},
+    )
+    assert g_resp.status_code == 200
+    assert g_resp.json()["user"]["email"] == "jalpatel798@gmail.com"
+    assert SESSION_COOKIE_NAME in g_resp.cookies
+    assert g_client.get("/api/auth/me").status_code == 200
+
+
+@pytest.mark.anyio
+async def test_per_email_unique_non_repeating_otp_algorithm(isolated_env, monkeypatch):
+    """Proves unique non-repeating OTP issuance across individual email IDs with zero plaintext stored."""
+    issued_by_email: Dict[str, list[str]] = {}
+
+    async def capture_send(to_email: str, code: str, expires_minutes: int = 10, transport=None):
+        issued_by_email.setdefault(to_email, []).append(code)
+        return {"delivered": True, "provider": "resend", "mode": "transactional_api"}
+
+    monkeypatch.setattr(auth_service, "send_otp_email", capture_send)
+    monkeypatch.setattr(auth_service, "OTP_RESEND_COOLDOWN_SECONDS", 0)
+    monkeypatch.setattr(auth_service, "OTP_MAX_EMAIL_REQUESTS_PER_HOUR", 50)
+
+    emails = [
+        "alice@gmail.com",
+        "bob@gmail.com",
+        "carol@enterprise.io",
+        "dave@outlook.com",
+        "eve@company.org",
+    ]
+    # Round 1: all active individual emails receive distinct codes
+    for idx, em in enumerate(emails):
+        res = await auth_service.request_otp_challenge(em, f"10.1.0.{idx+1}", purpose="login")
+        assert res["success"] is True
+
+    active_codes = [issued_by_email[em][0] for em in emails]
+    assert len(set(active_codes)) == len(emails)
+
+    # Subsequent rounds for an individual email never repeat its prior codes or collide with weak patterns
+    for _round_idx in range(12):
+        res = await auth_service.request_otp_challenge("alice@gmail.com", "10.1.0.99", purpose="login")
+        assert res["success"] is True
+        latest_code = issued_by_email["alice@gmail.com"][-1]
+        assert not auth_service._is_weak_otp_pattern(latest_code)
+
+    alice_codes = issued_by_email["alice@gmail.com"]
+    assert len(alice_codes) == 13
+    assert len(set(alice_codes)) == 13
+
+    # Ensure DB stores only hashed fingerprints, never plaintext OTPs
+    db_bytes = isolated_env.read_bytes()
+    for codes in issued_by_email.values():
+        for code in codes:
+            assert code.encode("utf-8") not in db_bytes
+
+
+@pytest.mark.anyio
+async def test_smtp_gmail_dispatch_and_app_password_handling(isolated_env, monkeypatch):
+    """Verifies SMTP/Gmail STARTTLS dispatch works cleanly when SMTP_USER and SMTP_PASSWORD are set."""
+    from app import mailer
+
+    sent_messages: list[Any] = []
+
+    class FakeSMTP:
+        def __init__(self, host: str, port: int, timeout: int = 12):
+            self.host = host
+            self.port = port
+            self.tls_started = False
+            self.logged_in: tuple[str, str] | None = None
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def ehlo(self):
+            pass
+
+        def starttls(self):
+            self.tls_started = True
+
+        def login(self, user: str, password: str):
+            self.logged_in = (user, password)
+
+        def send_message(self, msg: Any):
+            sent_messages.append((self.host, self.port, self.tls_started, self.logged_in, msg))
+
+    monkeypatch.setenv("EMAIL_PROVIDER", "smtp")
+    monkeypatch.delenv("EMAIL_API_KEY", raising=False)
+    monkeypatch.delenv("EMAIL_FROM_ADDRESS", raising=False)
+    monkeypatch.setenv("SMTP_HOST", "smtp.gmail.com")
+    monkeypatch.setenv("SMTP_PORT", "587")
+    monkeypatch.setenv("SMTP_USER", "sender@gmail.com")
+    monkeypatch.setenv("SMTP_PASSWORD", "abcd efgh ijkl mnop")
+    monkeypatch.setattr(mailer.smtplib, "SMTP", FakeSMTP)
+
+    res = await send_otp_email("recipient@gmail.com", "492817", expires_minutes=10)
+    assert res["delivered"] is True
+    assert res["mode"] == "smtp_tls"
+    assert len(sent_messages) == 1
+    host, port, tls_started, creds, msg = sent_messages[0]
+    assert host == "smtp.gmail.com"
+    assert port == 587
+    assert tls_started is True
+    assert creds == ("sender@gmail.com", "abcdefghijklmnop")
+    assert msg["To"] == "recipient@gmail.com"
+    plain_part = msg.get_body(preferencelist=("plain",))
+    html_part = msg.get_body(preferencelist=("html",))
+    assert plain_part is not None and "4 9 2 8 1 7" in plain_part.get_content()
+    assert html_part is not None and "4 9 2 8 1 7" in html_part.get_content()
+
+
+def test_profile_update_persists_name_and_remints_session(isolated_env):
+    """Verifies PATCH /api/auth/profile updates SQLite user fields and refreshes session cookie."""
+    tc = TestClient(app)
+    res_signup = tc.post(
+        "/api/auth/signup",
+        json={
+            "email": "csm@company.com",
+            "password": "StrongPassword#1",
+            "pin": "5192",
+            "name": "Initial Name",
+            "workspace_name": "Initial Studio",
+        },
+    )
+    assert res_signup.status_code == 200
+
+    res_patch = tc.patch(
+        "/api/auth/profile",
+        json={"name": "Updated Lead", "workspace_name": "Kairon Revenue Ops"},
+    )
+    assert res_patch.status_code == 200
+    updated = res_patch.json()["user"]
+    assert updated["name"] == "Updated Lead"
+    assert updated["workspace_name"] == "Kairon Revenue Ops"
+
+    res_me = tc.get("/api/auth/me")
+    assert res_me.status_code == 200
+    assert res_me.json()["user"]["name"] == "Updated Lead"
+    assert res_me.json()["user"]["workspace_name"] == "Kairon Revenue Ops"
+
+
+def test_delivery_status_credentials_change_sessions_and_preferences(isolated_env):
+    """Verifies delivery-status diagnostics, credential/PIN rotation, session revocation, and scoped preferences."""
+    tc1 = TestClient(app)
+    ds = tc1.get("/api/auth/delivery-status")
+    assert ds.status_code == 200
+    ds_body = ds.json()
+    assert "email_configured" in ds_body
+    assert "delivery_mode" in ds_body
+    assert "google_oauth_configured" in ds_body
+
+    # Create account & sign in on a second client to yield 2 active sessions
+    s_resp = tc1.post(
+        "/api/auth/signup",
+        json={
+            "email": "securitylead@gmail.com",
+            "password": "FirstPassword#1",
+            "pin": "1122",
+            "name": "Security Lead",
+            "workspace_name": "SecOps",
+        },
+    )
+    assert s_resp.status_code == 200
+
+    tc2 = TestClient(app)
+    l_resp = tc2.post(
+        "/api/auth/login",
+        json={
+            "email": "securitylead@gmail.com",
+            "password": "FirstPassword#1",
+            "pin": "1122",
+        },
+    )
+    assert l_resp.status_code == 200
+
+    sess = tc2.get("/api/auth/sessions")
+    assert sess.status_code == 200
+    assert sess.json()["total_active"] >= 2
+
+    # Wrong current password is rejected
+    bad_rot = tc2.post(
+        "/api/auth/credentials/change",
+        json={
+            "current_password": "WrongPassword",
+            "new_password": "SecondPassword#2",
+            "new_pin": "3344",
+        },
+    )
+    assert bad_rot.status_code == 401
+
+    # Valid credential rotation updates password+PIN and revokes tc1's session
+    good_rot = tc2.post(
+        "/api/auth/credentials/change",
+        json={
+            "current_password": "FirstPassword#1",
+            "new_password": "SecondPassword#2",
+            "new_pin": "3344",
+        },
+    )
+    assert good_rot.status_code == 200
+    assert good_rot.json()["has_pin"] is True
+    assert tc1.get("/api/auth/me").status_code == 401
+    assert tc2.get("/api/auth/me").status_code == 200
+
+    # New session login requires updated password & PIN
+    tc3 = TestClient(app)
+    assert tc3.post("/api/auth/login", json={"email": "securitylead@gmail.com", "password": "SecondPassword#2", "pin": "3344"}).status_code == 200
+    rev = tc3.post("/api/auth/sessions/revoke-others")
+    assert rev.status_code == 200
+    assert tc2.get("/api/auth/me").status_code == 401
+
+    # Scoped workspace preferences persist per tenant
+    put_pref = tc3.put(
+        "/api/workspace/preferences",
+        json={"fn_cost_usd": 1800, "fp_cost_usd": 120, "alert_risk_threshold_pct": 70, "sidebar_pinned": True},
+    )
+    assert put_pref.status_code == 200
+    assert put_pref.json()["fn_cost_usd"] == 1800.0
+    assert tc3.get("/api/workspace/preferences").json()["alert_risk_threshold_pct"] == 70
+
+
+def test_oauth_config_google_and_github_start_callback_and_workspace_authorize(isolated_env, monkeypatch):
+    """Verifies OAuth config endpoint, HMAC CSRF state verification, Google/GitHub callbacks, and GitHub workspace connect."""
+    from urllib.parse import parse_qs, urlparse
+
+    client = TestClient(app)
+
+    # 1. Unconfigured OAuth defaults cleanly to false without leaking secrets
+    monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
+    monkeypatch.delenv("GOOGLE_CLIENT_SECRET", raising=False)
+    monkeypatch.delenv("GITHUB_CLIENT_ID", raising=False)
+    monkeypatch.delenv("GITHUB_CLIENT_SECRET", raising=False)
+
+    cfg_unconf = client.get("/api/auth/oauth/config")
+    assert cfg_unconf.status_code == 200
+    cfg_body = cfg_unconf.json()
+    assert cfg_body["google"]["configured"] is False
+    assert cfg_body["github"]["configured"] is False
+    assert cfg_body["google"]["redirect_uri"].endswith("/api/auth/google/callback")
+    assert cfg_body["github"]["redirect_uri"].endswith("/api/auth/github/callback")
+
+    # 2. Local GitHub Workspace Authorization mints HttpOnly JWT cookie
+    gh_local = client.post(
+        "/api/auth/github/authorize",
+        json={"username": "jalpatel", "name": "Jal Patel", "workspace_name": "Kairon Labs"},
+    )
+    assert gh_local.status_code == 200
+    gh_data = gh_local.json()
+    assert gh_data["authenticated"] is True
+    assert gh_data["user"]["email"] == "jalpatel@users.noreply.github.com"
+    assert gh_data["user"]["workspace_name"] == "Kairon Labs"
+    assert SESSION_COOKIE_NAME in gh_local.cookies
+    assert client.get("/api/auth/me").status_code == 200
+
+    # 3. Configured Google + GitHub OAuth 2.0 redirect & callback flows
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-google-client-id.apps.googleusercontent.com")
+    monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "test-google-client-secret")
+    monkeypatch.setenv("GITHUB_CLIENT_ID", "test-github-client-id")
+    monkeypatch.setenv("GITHUB_CLIENT_SECRET", "test-github-client-secret")
+
+    cfg_conf = client.get("/api/auth/oauth/config")
+    assert cfg_conf.status_code == 200
+    assert cfg_conf.json()["google"]["configured"] is True
+    assert cfg_conf.json()["github"]["configured"] is True
+
+    # Google start sets HMAC state cookie and redirects to accounts.google.com
+    tc_google = TestClient(app)
+    g_start = tc_google.get("/api/auth/google/start?mode=signin", follow_redirects=False)
+    assert g_start.status_code == 302
+    g_loc = g_start.headers["location"]
+    assert g_loc.startswith("https://accounts.google.com/o/oauth2/v2/auth?")
+    g_state = parse_qs(urlparse(g_loc).query)["state"][0]
+
+    # Forged CSRF state is rejected cleanly via oauth_error redirect
+    bad_g_cb = tc_google.get(
+        "/api/auth/google/callback?code=fake&state=forged.state",
+        follow_redirects=False,
+    )
+    assert bad_g_cb.status_code == 302
+    assert "oauth_error=" in bad_g_cb.headers["location"]
+
+    # Mock exchange_google_oauth_code in backend/app/main namespace
+    import app.main as main_mod
+
+    async def mock_exchange_google(code: str, base_url: str, transport=None):
+        assert code == "valid-google-code"
+        return auth_service.authorize_google_workspace(
+            email="jal.patel@gmail.com",
+            name="Jal Patel",
+            workspace_name="Jal Google Workspace",
+        )
+
+    async def mock_exchange_github(code: str, base_url: str, transport=None):
+        assert code == "valid-github-code"
+        return auth_service.authorize_github_workspace(
+            username="jalpatel-dev",
+            email="jal.dev@github.com",
+            name="Jal GitHub",
+            workspace_name="GitHub Retention Ops",
+        )
+
+    monkeypatch.setattr(main_mod, "exchange_google_oauth_code", mock_exchange_google)
+    monkeypatch.setattr(main_mod, "exchange_github_oauth_code", mock_exchange_github)
+
+    ok_g_cb = tc_google.get(
+        f"/api/auth/google/callback?code=valid-google-code&state={g_state}",
+        follow_redirects=False,
+    )
+    assert ok_g_cb.status_code == 302
+    assert ok_g_cb.headers["location"] == "/dashboard"
+    assert SESSION_COOKIE_NAME in ok_g_cb.cookies
+    assert tc_google.get("/api/auth/me").json()["user"]["email"] == "jal.patel@gmail.com"
+
+    # GitHub start + callback flow
+    tc_github = TestClient(app)
+    gh_start = tc_github.get("/api/auth/github/start?mode=signup", follow_redirects=False)
+    assert gh_start.status_code == 302
+    gh_loc = gh_start.headers["location"]
+    assert gh_loc.startswith("https://github.com/login/oauth/authorize?")
+    gh_state = parse_qs(urlparse(gh_loc).query)["state"][0]
+
+    ok_gh_cb = tc_github.get(
+        f"/api/auth/github/callback?code=valid-github-code&state={gh_state}",
+        follow_redirects=False,
+    )
+    assert ok_gh_cb.status_code == 302
+    assert ok_gh_cb.headers["location"] == "/dashboard"
+    assert SESSION_COOKIE_NAME in ok_gh_cb.cookies
+    assert tc_github.get("/api/auth/me").json()["user"]["email"] == "jal.dev@github.com"
+
+    # Google signup mode preserves prompt=select_account
+    g_signup = tc_google.get("/api/auth/google/start?mode=signup", follow_redirects=False)
+    assert g_signup.status_code == 302
+    assert "prompt=select_account" in g_signup.headers["location"]

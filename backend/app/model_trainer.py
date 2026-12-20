@@ -1,18 +1,26 @@
-import os
+import importlib.util
 import json
+import os
+from pathlib import Path
+from typing import Any, Dict, cast
+
 import joblib
 import numpy as np
 import pandas as pd
-from typing import Dict, Any, Tuple
-from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.compose import ColumnTransformer
-from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
-    roc_auc_score, accuracy_score, precision_score, 
-    recall_score, f1_score, confusion_matrix, roc_curve
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+    roc_curve,
 )
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from app.data_generator import generate_enterprise_dataset
 
@@ -56,8 +64,18 @@ FEATURE_DISPLAY_NAMES = {
 
 def train_and_save_pipeline(force_regenerate: bool = True) -> Dict[str, Any]:
     os.makedirs(MODELS_DIR, exist_ok=True)
-    
-    # 1. Dataset generation / load
+
+    root_dir = Path(__file__).resolve().parents[2]
+    rigorous_script = root_dir / "ml" / "src" / "train_rigorous.py"
+    real_dataset = root_dir / "ml" / "data" / "processed" / "ibm_telco_mapped.csv"
+    if rigorous_script.exists() and real_dataset.exists():
+        spec = importlib.util.spec_from_file_location("kairon_train_rigorous", str(rigorous_script))
+        if spec is not None and spec.loader is not None:
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return cast(Dict[str, Any], mod.train_rigorous_pipeline())
+
+    # Fallback only when real processed dataset is unavailable
     if force_regenerate or not os.path.exists(DATASET_PATH):
         df = generate_enterprise_dataset(n_samples=3500)
         df.to_csv(DATASET_PATH, index=False)
@@ -67,9 +85,10 @@ def train_and_save_pipeline(force_regenerate: bool = True) -> Dict[str, Any]:
     X = df[NUMERICAL_FEATURES + CATEGORICAL_FEATURES]
     y = df["churn"]
     
-    X_train, X_test, y_train, y_test = train_test_split(
+    split_res: Any = train_test_split(
         X, y, test_size=0.20, random_state=42, stratify=y
     )
+    X_train, X_test, y_train, y_test = split_res
     
     # 2. Preprocessor
     preprocessor = ColumnTransformer(
@@ -83,12 +102,12 @@ def train_and_save_pipeline(force_regenerate: bool = True) -> Dict[str, Any]:
     X_test_transformed = preprocessor.transform(X_test)
     
     # Get transformed feature names
-    cat_encoder = preprocessor.named_transformers_["cat"]
+    cat_encoder: Any = preprocessor.named_transformers_["cat"]
     cat_feature_names = list(cat_encoder.get_feature_names_out(CATEGORICAL_FEATURES))
     all_feature_names = NUMERICAL_FEATURES + cat_feature_names
     
     # 3. Model benchmarking
-    models = {
+    models: Dict[str, Any] = {
         "Gradient Boosting Classifier": GradientBoostingClassifier(
             n_estimators=140, learning_rate=0.07, max_depth=4, random_state=42
         ),
@@ -100,10 +119,10 @@ def train_and_save_pipeline(force_regenerate: bool = True) -> Dict[str, Any]:
         )
     }
     
-    best_model_name = None
-    best_model = None
+    best_model_name: str = ""
+    best_model: Any = None
     best_roc_auc = -1.0
-    all_evaluations = {}
+    all_evaluations: Dict[str, Dict[str, float]] = {}
     
     for name, model in models.items():
         model.fit(X_train_transformed, y_train)
@@ -112,9 +131,9 @@ def train_and_save_pipeline(force_regenerate: bool = True) -> Dict[str, Any]:
         
         auc = float(roc_auc_score(y_test, y_probs))
         acc = float(accuracy_score(y_test, y_preds))
-        prec = float(precision_score(y_test, y_preds, zero_division=0))
-        rec = float(recall_score(y_test, y_preds, zero_division=0))
-        f1 = float(f1_score(y_test, y_preds, zero_division=0))
+        prec = float(precision_score(y_test, y_preds, zero_division=cast(Any, 0)))
+        rec = float(recall_score(y_test, y_preds, zero_division=cast(Any, 0)))
+        f1 = float(f1_score(y_test, y_preds, zero_division=cast(Any, 0)))
         
         all_evaluations[name] = {
             "roc_auc": round(auc, 4),
@@ -129,6 +148,8 @@ def train_and_save_pipeline(force_regenerate: bool = True) -> Dict[str, Any]:
             best_model_name = name
             best_model = model
             
+    assert best_model is not None and best_model_name is not None
+
     # Calculate detailed metrics for winning model
     y_best_probs = best_model.predict_proba(X_test_transformed)[:, 1]
     y_best_preds = best_model.predict(X_test_transformed)
@@ -161,7 +182,7 @@ def train_and_save_pipeline(force_regenerate: bool = True) -> Dict[str, Any]:
         raw_importances = np.ones(len(all_feature_names)) / len(all_feature_names)
         
     feat_imp = []
-    for fn, imp in zip(all_feature_names, raw_importances):
+    for fn, imp in zip(all_feature_names, raw_importances, strict=False):
         feat_imp.append({
             "feature": fn,
             "display_name": FEATURE_DISPLAY_NAMES.get(fn, fn.replace("_", " ").title()),
@@ -204,23 +225,25 @@ def get_dataset_summary() -> Dict[str, Any]:
         
     df = pd.read_csv(DATASET_PATH)
     
-    churn_by_contract = df.groupby("contract_type")["churn"].mean().to_dict()
-    churn_by_contract = {k: round(float(v) * 100, 1) for k, v in churn_by_contract.items()}
-    
-    churn_by_payment = df.groupby("payment_method")["churn"].mean().to_dict()
-    churn_by_payment = {k: round(float(v) * 100, 1) for k, v in churn_by_payment.items()}
-    
-    tenure_bins = pd.cut(df["tenure_months"], bins=[0, 12, 24, 48, 100], labels=["0-12m", "13-24m", "25-48m", "49m+"])
+    contract_means = pd.Series(cast(Any, df.groupby("contract_type")["churn"].mean())).to_dict()
+    churn_by_contract = {str(k): round(float(v) * 100, 1) for k, v in contract_means.items()}
+
+    payment_means = pd.Series(cast(Any, df.groupby("payment_method")["churn"].mean())).to_dict()
+    churn_by_payment = {str(k): round(float(v) * 100, 1) for k, v in payment_means.items()}
+
+    tenure_bins = pd.Series(
+        pd.cut(df["tenure_months"], bins=[0, 12, 24, 48, 100], labels=["0-12m", "13-24m", "25-48m", "49m+"])
+    )
     tenure_dist = tenure_bins.value_counts().to_dict()
     tenure_dist = {str(k): int(v) for k, v in tenure_dist.items()}
-    
+
     sample_records = df.head(15).to_dict(orient="records")
-    
+
     return {
         "total_customers": len(df),
-        "overall_churn_rate": round(float(df["churn"].mean()) * 100, 1),
-        "avg_mrr": round(float(df["monthly_charges"].mean()), 2),
-        "total_mrr": round(float(df["monthly_charges"].sum()), 2),
+        "overall_churn_rate": round(float(cast(Any, df["churn"].mean())) * 100, 1),
+        "avg_mrr": round(float(cast(Any, df["monthly_charges"].mean())), 2),
+        "total_mrr": round(float(cast(Any, df["monthly_charges"].sum())), 2),
         "churn_by_contract": churn_by_contract,
         "churn_by_payment": churn_by_payment,
         "tenure_distribution": tenure_dist,
