@@ -34,7 +34,7 @@ export function Drawer({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="fixed inset-0 z-[60] flex justify-end" role="dialog" aria-modal="true" aria-label={title}>
       <div
         className="fixed inset-0 bg-[#06130e]/65 backdrop-blur-md transition-opacity"
         onClick={onClose}
