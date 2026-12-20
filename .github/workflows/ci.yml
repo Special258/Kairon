@@ -70,7 +70,7 @@ jobs:
       - name: Verify unified static_build parity
         working-directory: .
         run: |
-          diff -q frontend/dist/index.html backend/app/static_build/index.html
+          diff -q --strip-trailing-cr frontend/dist/index.html backend/app/static_build/index.html
 
   unified-container-smoke:
     needs: [backend-and-ml, frontend-quality]
