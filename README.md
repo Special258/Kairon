@@ -74,4 +74,4 @@ npm test
 
 ## Production Deployment
 
-See [`DEPLOYMENT.md`](DEPLOYMENT.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for single-container Docker builds (`./Dockerfile`), multi-container `docker-compose.yml` with persistent SQLite volumes, and Render Blueprint deployment (`./render.yaml`).
+See [`docs/guides/DEPLOYMENT.md`](docs/guides/DEPLOYMENT.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for single-container Docker builds (`./Dockerfile`), multi-container `docker-compose.yml` with persistent SQLite volumes, and Render Blueprint deployment (`./render.yaml`).
