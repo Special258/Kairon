@@ -5,7 +5,17 @@
 - **Headline Model Performance (Held-Out Test Set):** Calibrated `XGBoost Classifier (Native Logloss)` — **0.8404 ROC-AUC** trained strictly on the public IBM Telco Customer Churn benchmark mapped to Kairon's 12 canonical signals (`ml/data/processed/ibm_telco_mapped.csv`). *(Includes full [Leakage Audit](docs/leakage_audit.md) documenting why the legacy synthetic `0.984` AUC was retired.)*
 - **Design & Security:** Glassmorphic Sand Beige, Forest Green, and Electric Purple interface across Page 1 & Page 2; revocable HTTP-only JWT cookies, CSPRNG email OTP, 4-digit PIN, E2EE browser notes (`AES-256-GCM`), and strict per-user SQLite tenant scoping.
 
----
+| | Feature | What it does |
+| :-: | :--- | :--- |
+| 🤖 | **Churn Prediction** | Real-time churn probability from a scikit-learn model |
+| 🚦 | **Risk Tiers** | Low, Moderate, High, Critical |
+| 🔍 | **Explainable Drivers** | Per-account feature impact (top positive and negative) |
+| 💰 | **Financial Exposure** | Annual revenue at risk and estimated CLV |
+| 🎯 | **Retention Playbooks** | Prescribed actions with estimated risk reduction |
+| 🧪 | **What-If Sandbox** | Simulate contract lock-in, tech support, feature adoption |
+| 📊 | **Batch CSV Scoring** | Drag-and-drop cohort scoring with exportable reports |
+| 🔒 | **E2EE Reviews** | Notes encrypted in-browser with AES-256-GCM before storage |
+| 🛡️ | **Security** | Rate limiting, input sanitization, OWASP headers, CSRF protection |
 
 ## Core ML & Product Capabilities
 
@@ -41,7 +51,7 @@
 - **Frontend UI:** React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, Lucide Icons, WebCrypto AES-256-GCM
 - **DevOps & Quality:** Multi-stage `Dockerfile`, `docker-compose.yml`, `render.yaml`, GitHub Actions CI + ML Regression Guard (`.github/workflows/ci.yml`), Analytical SQL ([`sql/`](sql/)), `pytest`
 
----
+## 🏗️ Architecture
 
 ## Quick Start (Local Development)
 
@@ -60,7 +70,7 @@ npm test
 - **Sign-In Portal (Page 1):** `http://localhost:8000/`
 - **Interactive API Docs:** `http://localhost:8000/docs`
 
----
+20 pytest tests cover the API, prediction pipeline, simulations, rate limiting, and input sanitization.
 
 ## Production Deployment
 
